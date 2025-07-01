@@ -1,0 +1,640 @@
+{% extends 'base.html' %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-container">
+    <div class="container-fluid">
+        
+        <!-- Encabezado del Dashboard -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="dashboard-card p-4 text-center">
+                    <div class="row align-items-center">
+                        <div class="col-md-2 text-center">
+                            <div class="status-indicator-container">
+                                <span class="status-indicator status-success custom-tooltip" 
+                                      data-tooltip="Sistema Operativo"></span>
+                                <small class="d-block mt-2 text-muted">Estado del Sistema</small>
+                            </div>
+                        </div>
+                        <div class="col-md-8 text-center">
+                            <h1 class="mb-3">
+                                <i class="bi bi-clipboard-data text-primary"></i>
+                                Dashboard de Pedidos de Dotación
+                            </h1>
+                            <p class="lead text-muted mb-4">
+                                Resumen consolidado para solicitud de compra de elementos de dotación
+                            </p>
+                            <div class="d-flex flex-wrap justify-content-center gap-3">
+                                <a href="{{ url_for('solicitud_compra') }}" class="btn dashboard-btn btn-dashboard-primary me-3">
+                                    <i class="bi bi-file-earmark-text"></i> Ver Solicitud Compra
+                                </a>
+                                <a href="{{ url_for('descargar_solicitud_pdf') }}" class="btn dashboard-btn btn-dashboard-success">
+                                    <i class="bi bi-download"></i> Descargar Solicitud
+                                </a>
+                                <a href="{{ url_for('exportar_reporte_avanzado') }}" class="btn dashboard-btn btn-dashboard-warning">
+                                    <i class="bi bi-file-earmark-spreadsheet"></i> Reporte Avanzado
+                                </a>
+                            </div>
+                        </div>
+                        <div class="col-md-2 text-center">
+                            <div class="update-time">
+                                <i class="bi bi-clock text-muted"></i>
+                                <small class="d-block text-muted">Actualizado:</small>
+                                <small class="text-muted" id="last-update"></small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Métricas Principales -->
+        <div class="row mb-4">
+            <div class="col-md-3 col-sm-6 mb-3">
+                <div class="metric-card metric-primary">
+                    <div class="metric-number">{{ datos.estadisticas_generales.total_empleados }}</div>
+                    <div class="metric-label">Total Empleados</div>
+                    <i class="bi bi-people metric-icon"></i>
+                </div>
+            </div>
+            <div class="col-md-3 col-sm-6 mb-3">
+                <div class="metric-card metric-success">
+                    <div class="metric-number">{{ datos.estadisticas_generales.empleados_dotacion }}</div>
+                    <div class="metric-label">Con Dotación</div>
+                    <i class="bi bi-bag-check metric-icon"></i>
+                </div>
+            </div>
+            <div class="col-md-3 col-sm-6 mb-3">
+                <div class="metric-card metric-warning">
+                    <div class="metric-number">{{ datos.estadisticas_generales.empleados_sin_dotacion }}</div>
+                    <div class="metric-label">Sin Dotación</div>
+                    <i class="bi bi-bag-x metric-icon"></i>
+                </div>
+            </div>
+            <div class="col-md-3 col-sm-6 mb-3">
+                <div class="metric-card metric-info">
+                    <div class="metric-number">
+                        {{ datos.totales.calzado + datos.totales.camisa + datos.totales.pantalon + datos.totales.gorra + datos.totales.proteccion + datos.totales.uniforme }}
+                    </div>
+                    <div class="metric-label">Items Dotación</div>
+                    <i class="bi bi-box-seam metric-icon"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- Resumen por Categorías -->
+        <div class="row">
+            <!-- Calzado -->
+            <div class="col-lg-6 mb-4">
+                <div class="dashboard-card p-4">
+                    <div class="section-header">
+                        <i class="bi bi-shoe"></i> Calzado ({{ datos.totales.calzado }} unidades)
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table summary-table mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Tipo</th>
+                                    <th>Talla</th>
+                                    <th>Cantidad</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in datos.resumenes.calzado %}
+                                <tr>
+                                    <td>
+                                        <span class="badge badge-category">{{ item.dotacion_calzado }}</span>
+                                    </td>
+                                    <td>{{ item.talla_calzado }}</td>
+                                    <td>
+                                        <span class="badge badge-quantity">{{ item.cantidad }}</span>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Camisas -->
+            <div class="col-lg-6 mb-4">
+                <div class="dashboard-card p-4">
+                    <div class="section-header">
+                        <i class="bi bi-person-badge"></i> Camisas/Uniformes ({{ datos.totales.camisa }} unidades)
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table summary-table mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Tipo</th>
+                                    <th>Talla</th>
+                                    <th>Cantidad</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in datos.resumenes.camisa %}
+                                <tr>
+                                    <td>
+                                        <span class="badge badge-category">{{ item.dotacion_camisa }}</span>
+                                    </td>
+                                    <td>{{ item.talla_camisa }}</td>
+                                    <td>
+                                        <span class="badge badge-quantity">{{ item.cantidad }}</span>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pantalones -->
+            <div class="col-lg-6 mb-4">
+                <div class="dashboard-card p-4">
+                    <div class="section-header">
+                        <i class="bi bi-person-standing"></i> Pantalones ({{ datos.totales.pantalon }} unidades)
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table summary-table mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Tipo</th>
+                                    <th>Talla</th>
+                                    <th>Cantidad</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in datos.resumenes.pantalon %}
+                                <tr>
+                                    <td>
+                                        <span class="badge badge-category">{{ item.dotacion_pantalon }}</span>
+                                    </td>
+                                    <td>{{ item.talla_pantalon }}</td>
+                                    <td>
+                                        <span class="badge badge-quantity">{{ item.cantidad }}</span>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Protección y Otros -->
+            <div class="col-lg-6 mb-4">
+                <div class="dashboard-card p-4">
+                    <div class="section-header">
+                        <i class="bi bi-shield-check"></i> Protección y Otros
+                    </div>
+                    
+                    <!-- Gorras -->
+                    {% if datos.resumenes.gorra %}
+                    <h6 class="mt-3 mb-2 text-primary">
+                        <i class="bi bi-cap"></i> Gorras ({{ datos.totales.gorra }} unidades)
+                    </h6>
+                    <div class="table-responsive mb-3">
+                        <table class="table summary-table mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Tipo</th>
+                                    <th>Cantidad</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in datos.resumenes.gorra %}
+                                <tr>
+                                    <td>
+                                        <span class="badge badge-category">{{ item.dotacion_gorra }}</span>
+                                    </td>
+                                    <td>
+                                        <span class="badge badge-quantity">{{ item.cantidad }}</span>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% endif %}
+
+                    <!-- Protección -->
+                    {% if datos.resumenes.proteccion %}
+                    <h6 class="mt-3 mb-2 text-primary">
+                        <i class="bi bi-shield"></i> Protección ({{ datos.totales.proteccion }} unidades)
+                    </h6>
+                    <div class="table-responsive mb-3">
+                        <table class="table summary-table mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Tipo</th>
+                                    <th>Cantidad</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in datos.resumenes.proteccion %}
+                                <tr>
+                                    <td>
+                                        <span class="badge badge-category">{{ item.dotacion_proteccion }}</span>
+                                    </td>
+                                    <td>
+                                        <span class="badge badge-quantity">{{ item.cantidad }}</span>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% endif %}
+
+                    <!-- Uniformes Especiales -->
+                    {% if datos.resumenes.uniforme %}
+                    <h6 class="mt-3 mb-2 text-primary">
+                        <i class="bi bi-person-square"></i> Uniformes Especiales ({{ datos.totales.uniforme }} sets)
+                    </h6>
+                    <div class="table-responsive">
+                        <table class="table summary-table mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Tipo</th>
+                                    <th>Cantidad</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in datos.resumenes.uniforme %}
+                                <tr>
+                                    <td>
+                                        <span class="badge badge-category">{{ item.uniforme_dos_piezas }}</span>
+                                    </td>
+                                    <td>
+                                        <span class="badge badge-quantity">{{ item.cantidad }}</span>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Segmentación -->
+        <div class="row">
+            <!-- Por Género -->
+            <div class="col-md-6 mb-4">
+                <div class="dashboard-card p-4">
+                    <div class="section-header">
+                        <i class="bi bi-gender-ambiguous"></i> Distribución por Género
+                    </div>
+                    <div class="row text-center">
+                        {% for genero in datos.segmentacion.genero %}
+                        <div class="col-6">
+                            <div class="metric-card metric-info mb-3" style="font-size: 0.9rem; padding: 20px;">
+                                <div class="metric-number" style="font-size: 2rem;">{{ genero.cantidad }}</div>
+                                <div class="metric-label" style="font-size: 0.9rem;">
+                                    {{ 'Masculino' if genero.genero_dotacion == 'M' else 'Femenino' }}
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Por Centro de Costo -->
+            <div class="col-md-6 mb-4">
+                <div class="dashboard-card p-4">
+                    <div class="section-header">
+                        <i class="bi bi-building"></i> Por Centro de Costo
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table summary-table mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Centro de Costo</th>
+                                    <th>Empleados</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for centro in datos.segmentacion.centro_costo %}
+                                <tr>
+                                    <td>{{ centro.centro_costo or 'No definido' }}</td>
+                                    <td>
+                                        <span class="badge badge-quantity">{{ centro.cantidad }}</span>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Botones de Acción -->
+        <div class="row">
+            <div class="col-12">
+                <div class="dashboard-card p-4 text-center">
+                    <h5 class="mb-3">Acciones Disponibles</h5>
+                    <div class="d-flex flex-wrap justify-content-center gap-3">
+                        <a href="{{ url_for('index') }}" class="btn dashboard-btn btn-dashboard-primary">
+                            <i class="bi bi-arrow-left"></i> Volver al Listado
+                        </a>
+                        <a href="{{ url_for('estadisticas') }}" class="btn dashboard-btn btn-dashboard-primary">
+                            <i class="bi bi-graph-up"></i> Ver Estadísticas
+                        </a>
+                        <a href="{{ url_for('solicitud_compra') }}" class="btn dashboard-btn btn-dashboard-success">
+                            <i class="bi bi-file-earmark-text"></i> Solicitud Formal
+                        </a>
+                        <a href="{{ url_for('descargar_solicitud_pdf') }}" class="btn dashboard-btn btn-dashboard-warning">
+                            <i class="bi bi-download"></i> Descargar Excel
+                        </a>
+                        <a href="{{ url_for('exportar_reporte_avanzado') }}" class="btn dashboard-btn btn-dashboard-info">
+                            <i class="bi bi-file-earmark-spreadsheet"></i> Reporte Completo
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+{% block extra_js %}
+<script>
+// Dashboard Interactivo - Funcionalidades Avanzadas
+
+document.addEventListener('DOMContentLoaded', function() {
+    // Efectos y funcionalidades iniciales
+    animateCounters();
+    setupTableFilters();
+    setupCardHoverEffects();
+    setupTooltips();
+    setupRealTimeUpdates();
+    initializeDashboardFeatures();
+});
+
+// Configurar actualizaciones en tiempo real
+function setupRealTimeUpdates() {
+    // Inicializar timestamp
+    updateTimestamp();
+    
+    // Actualizar timestamp cada minuto
+    setInterval(updateTimestamp, 60000);
+    
+    // Simular actualización de estado del sistema
+    setInterval(updateSystemStatus, 30000);
+}
+
+// Actualizar timestamp
+function updateTimestamp() {
+    const now = new Date();
+    const timeString = now.toLocaleDateString('es-ES') + ' ' + now.toLocaleTimeString('es-ES', {hour: '2-digit', minute: '2-digit'});
+    const updateElement = document.getElementById('last-update');
+    if (updateElement) {
+        updateElement.textContent = timeString;
+        updateElement.style.animation = 'pulse-soft 0.5s ease';
+    }
+}
+
+// Actualizar estado del sistema
+function updateSystemStatus() {
+    const statusIndicator = document.querySelector('.status-indicator');
+    if (statusIndicator) {
+        // Simular diferentes estados
+        const states = ['status-success', 'status-warning', 'status-info'];
+        const tooltips = ['Sistema Operativo', 'Procesando Datos', 'Sincronizando'];
+        const randomState = Math.floor(Math.random() * states.length);
+        
+        statusIndicator.className = `status-indicator ${states[randomState]} custom-tooltip`;
+        statusIndicator.setAttribute('data-tooltip', tooltips[randomState]);
+    }
+}
+
+// Inicializar características avanzadas del dashboard
+function initializeDashboardFeatures() {
+    // Agregar efectos de carga a los botones
+    setupButtonLoadingEffects();
+    
+    // Configurar tooltips personalizados
+    setupCustomTooltips();
+    
+    // Agregar efectos de scroll
+    setupScrollEffects();
+}
+
+// Configurar efectos de carga en botones
+function setupButtonLoadingEffects() {
+    const buttons = document.querySelectorAll('a[href*="descargar"], a[href*="exportar"]');
+    buttons.forEach(button => {
+        button.addEventListener('click', function() {
+            const originalText = this.innerHTML;
+            this.classList.add('btn-loading');
+            this.innerHTML = '<span style="visibility: hidden;">' + originalText + '</span>';
+            
+            // Simular carga (en una app real, esto sería manejado por el servidor)
+            setTimeout(() => {
+                this.classList.remove('btn-loading');
+                this.innerHTML = originalText;
+            }, 2000);
+        });
+    });
+}
+
+// Configurar tooltips personalizados
+function setupCustomTooltips() {
+    const tooltipElements = document.querySelectorAll('[data-tooltip]');
+    tooltipElements.forEach(element => {
+        element.classList.add('custom-tooltip');
+    });
+    
+    // Agregar tooltips a elementos específicos
+    const metricNumbers = document.querySelectorAll('.metric-number');
+    metricNumbers.forEach((number, index) => {
+        const label = number.parentElement.querySelector('.metric-label');
+        if (label) {
+            number.setAttribute('data-tooltip', `Valor actual: ${number.textContent}`);
+            number.classList.add('custom-tooltip');
+        }
+    });
+}
+
+// Configurar efectos de scroll
+function setupScrollEffects() {
+    const observerOptions = {
+        threshold: 0.1,
+        rootMargin: '0px 0px -50px 0px'
+    };
+    
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                entry.target.style.animation = 'fadeIn 0.6s ease forwards';
+            }
+        });
+    }, observerOptions);
+    
+    // Observar todas las tarjetas del dashboard
+    const cards = document.querySelectorAll('.dashboard-card, .metric-card');
+    cards.forEach(card => {
+        observer.observe(card);
+    });
+}
+
+// Animar contadores de métricas
+function animateCounters() {
+    const counters = document.querySelectorAll('.metric-number');
+    counters.forEach(counter => {
+        const target = parseInt(counter.textContent);
+        let current = 0;
+        const increment = target / 50;
+        const timer = setInterval(() => {
+            current += increment;
+            if (current >= target) {
+                counter.textContent = target;
+                clearInterval(timer);
+            } else {
+                counter.textContent = Math.floor(current);
+            }
+        }, 30);
+    });
+}
+
+// Configurar filtros de tabla
+function setupTableFilters() {
+    // Agregar buscador rápido
+    const dashboardCards = document.querySelectorAll('.dashboard-card');
+    dashboardCards.forEach(card => {
+        const table = card.querySelector('table');
+        if (table && table.querySelector('tbody')) {
+            addQuickSearch(card, table);
+        }
+    });
+}
+
+// Agregar buscador rápido a las tablas
+function addQuickSearch(container, table) {
+    const header = container.querySelector('.section-header');
+    if (header) {
+        const searchDiv = document.createElement('div');
+        searchDiv.className = 'mt-3';
+        searchDiv.innerHTML = `
+            <div class="input-group">
+                <span class="input-group-text bg-white border-end-0">
+                    <i class="bi bi-search"></i>
+                </span>
+                <input type="text" class="form-control border-start-0 quick-search" 
+                       placeholder="Buscar en la tabla..." style="border-left: none;">
+            </div>
+        `;
+        header.appendChild(searchDiv);
+        
+        const searchInput = searchDiv.querySelector('.quick-search');
+        searchInput.addEventListener('input', function() {
+            filterTable(table, this.value);
+        });
+    }
+}
+
+// Filtrar tabla
+function filterTable(table, searchTerm) {
+    const rows = table.querySelectorAll('tbody tr');
+    const term = searchTerm.toLowerCase();
+    
+    rows.forEach(row => {
+        const text = row.textContent.toLowerCase();
+        if (text.includes(term)) {
+            row.style.display = '';
+            row.style.animation = 'fadeIn 0.3s ease';
+        } else {
+            row.style.display = 'none';
+        }
+    });
+}
+
+// Efectos hover para tarjetas
+function setupCardHoverEffects() {
+    const cards = document.querySelectorAll('.dashboard-card, .metric-card');
+    cards.forEach(card => {
+        card.addEventListener('mouseenter', function() {
+            this.style.transition = 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)';
+        });
+    });
+}
+
+// Configurar tooltips personalizados
+function setupTooltips() {
+    // Crear tooltips para las métricas
+    const metricCards = document.querySelectorAll('.metric-card');
+    metricCards.forEach(card => {
+        const label = card.querySelector('.metric-label').textContent;
+        const number = card.querySelector('.metric-number').textContent;
+        
+        card.setAttribute('title', `${label}: ${number} registros`);
+        card.style.cursor = 'help';
+    });
+}
+
+// Función para actualizar datos (simulación)
+function refreshDashboard() {
+    const refreshBtn = document.createElement('button');
+    refreshBtn.className = 'btn btn-outline-primary btn-sm position-fixed bottom-0 end-0 m-3 rounded-circle';
+    refreshBtn.innerHTML = '<i class="bi bi-arrow-clockwise"></i>';
+    refreshBtn.style.width = '50px';
+    refreshBtn.style.height = '50px';
+    refreshBtn.style.zIndex = '1000';
+    refreshBtn.title = 'Actualizar Dashboard';
+    
+    refreshBtn.addEventListener('click', function() {
+        this.innerHTML = '<div class="spinner-border spinner-border-sm" role="status"></div>';
+        setTimeout(() => {
+            location.reload();
+        }, 1000);
+    });
+    
+    document.body.appendChild(refreshBtn);
+}
+
+// Inicializar botón de actualización
+refreshDashboard();
+
+// Animaciones CSS adicionales
+const style = document.createElement('style');
+style.textContent = `
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    
+    @keyframes pulse {
+        0%, 100% { transform: scale(1); }
+        50% { transform: scale(1.05); }
+    }
+    
+    .metric-card:hover {
+        animation: pulse 2s infinite;
+    }
+    
+    .quick-search:focus {
+        box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+        border-color: #667eea;
+    }
+    
+    .dashboard-card {
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    
+    .dashboard-card:hover {
+        transform: translateY(-2px);
+    }
+`;
+document.head.appendChild(style);
+</script>
+{% endblock %}
+{% endblock %}

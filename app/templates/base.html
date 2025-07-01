@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}DotarAP - Control y dotación con identidad AP{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/dotarap-material.css') }}">
+    {% block extra_css %}{% endblock %}
+</head>
+<body class="theme-red">
+    <!-- Top Bar -->
+    <nav class="navbar">
+        <div class="container-fluid">        <div class="navbar-header">
+            <a class="navbar-brand" href="{{ url_for('index') }}">
+                <span class="brand-dotar">Dotar</span><span class="brand-ap">AP</span>
+            </a>
+            <div class="navbar-slogan">Control y dotación con identidad AP</div>
+        </div>
+            <ul class="nav navbar-nav navbar-right">
+                <!-- Notifications -->
+                <li class="dropdown">
+                    <a href="#" class="dropdown-toggle" data-bs-toggle="dropdown" role="button">
+                        <i class="material-icons">notifications</i>
+                        <span class="label-count">7</span>
+                    </a>
+                </li>
+                <!-- User Info -->
+                <li class="dropdown">
+                    <a href="#" class="dropdown-toggle" data-bs-toggle="dropdown" role="button">
+                        <img src="{{ url_for('static', filename='img/user.svg') }}" width="32" height="32" alt="User" />
+                    </a>
+                </li>
+            </ul>
+        </div>
+    </nav>
+
+    <!-- Left Sidebar -->
+    <aside id="leftsidebar" class="sidebar">
+        <!-- User Info -->
+        <div class="user-info">
+            <div class="image">
+                <img src="{{ url_for('static', filename='img/user.svg') }}" width="48" height="48" alt="User" />
+            </div>
+            <div class="info-container">
+                <div class="name" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">Administrador</div>
+                <div class="email">admin@dotarap.com</div>
+            </div>
+        </div>
+        <!-- Menu -->
+        <div class="menu">
+            <ul class="list">
+                <li class="header">NAVEGACIÓN PRINCIPAL</li>
+                <li class="active">
+                    <a href="{{ url_for('index') }}">
+                        <i class="material-icons">dashboard</i>
+                        <span>Dashboard</span>
+                    </a>
+                </li>
+                <li class="header">GESTIÓN DE EMPLEADOS</li>
+                <li>
+                    <a href="{{ url_for('empleados') }}">
+                        <i class="material-icons">person_add</i>
+                        <span>Empleados</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ url_for('carga_masiva') }}">
+                        <i class="material-icons">cloud_upload</i>
+                        <span>Carga Masiva</span>
+                    </a>
+                </li>
+                <li class="header">GESTIÓN DE DOTACIÓN</li>
+                <li>
+                    <a href="#" onclick="showPedidosModal()">
+                        <i class="material-icons">shopping_cart</i>
+                        <span>Pedidos de Dotación</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="#" onclick="showAsignacionesModal()">
+                        <i class="material-icons">assignment</i>
+                        <span>Asignar Dotación</span>
+                    </a>
+                </li>
+                <li class="header">CONFIGURACIÓN</li>
+                <li>
+                    <a href="#" onclick="showConfiguracionModal()">
+                        <i class="material-icons">settings</i>
+                        <span>Configurar Sistema</span>
+                    </a>
+                </li>
+                <li class="header">HERRAMIENTAS</li>
+                <li>
+                    <a href="{{ url_for('descargar_plantilla') }}">
+                        <i class="material-icons">file_download</i>
+                        <span>Descargar Plantilla</span>
+                    </a>
+                </li>
+            </ul>
+        </div>
+    </aside>
+
+    <!-- Content Wrapper -->
+    <section class="content">
+        <div class="container-fluid">
+            <!-- Flash Messages -->
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ 'danger' if category == 'error' else ('success' if category == 'success' else 'info') }} alert-dismissible" role="alert">
+                            <i class="material-icons">{{ 'error' if category == 'error' else ('check_circle' if category == 'success' else 'info') }}</i>
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            <!-- Page Content -->
+            {% block content %}{% endblock %}
+        </div>
+    </section>
+    
+    <!-- Footer -->
+    <footer class="footer-dotar">
+        <div class="footer-bottom">
+            <p>&copy; {{ current_year or 2025 }} DotarAP - Control y dotación con identidad AP</p>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ url_for('static', filename='js/dotarap-material.js') }}"></script>
+</body>
+</html>

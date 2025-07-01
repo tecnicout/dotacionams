@@ -1,0 +1,803 @@
+{% extends 'base.html' %}
+
+{% block title %}DotarAP - Dashboard{% endblock %}
+
+{% block content %}
+<!-- Dashboard Header -->
+<div class="dashboard-header">
+    <h1><i class="material-icons">dashboard</i> Dashboard de Control</h1>
+    <p>Métricas y KPIs del sistema de dotación</p>
+</div>
+
+<!-- KPI Cards -->
+<div class="row">
+    <div class="col-lg-3 col-md-6">
+        <div class="info-box bg-red hover-expand-effect">
+            <div class="info-box-icon">
+                <i class="material-icons">people</i>
+            </div>
+            <div class="info-box-content">
+                <div class="info-box-text">Total Empleados</div>
+                <div class="info-box-number">{{ empleados|length }}</div>
+                <div class="info-box-progress">
+                    <div class="progress-bar" style="width: 100%"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-3 col-md-6">
+        <div class="info-box bg-green hover-expand-effect">
+            <div class="info-box-icon">
+                <i class="material-icons">check_circle</i>
+            </div>
+            <div class="info-box-content">
+                <div class="info-box-text">Empleados Activos</div>
+                <div class="info-box-number">{{ empleados|selectattr('estado_laboral', 'equalto', 'Activo')|list|length }}</div>
+                <div class="info-box-progress">
+                    <div class="progress-bar" style="width: {{ ((empleados|selectattr('estado_laboral', 'equalto', 'Activo')|list|length / empleados|length) * 100) if empleados|length > 0 else 0 }}%"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-3 col-md-6">
+        <div class="info-box bg-blue hover-expand-effect">
+            <div class="info-box-icon">
+                <i class="material-icons">local_mall</i>
+            </div>
+            <div class="info-box-content">
+                <div class="info-box-text">Con Dotación</div>
+                <div class="info-box-number">{{ empleados|selectattr('dotaciones')|list|length }}</div>
+                <div class="info-box-progress">
+                    <div class="progress-bar" style="width: {{ ((empleados|selectattr('dotaciones')|list|length / empleados|length) * 100) if empleados|length > 0 else 0 }}%"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-3 col-md-6">
+        <div class="info-box bg-orange hover-expand-effect">
+            <div class="info-box-icon">
+                <i class="material-icons">pending</i>
+            </div>
+            <div class="info-box-content">
+                <div class="info-box-text">Pendientes</div>
+                <div class="info-box-number">{{ (empleados|length - empleados|selectattr('dotaciones')|list|length) }}</div>
+                <div class="info-box-progress">
+                    <div class="progress-bar" style="width: {{ (((empleados|length - empleados|selectattr('dotaciones')|list|length) / empleados|length) * 100) if empleados|length > 0 else 0 }}%"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Acciones Principales -->
+<div class="row">
+    <div class="col-lg-12">
+        <div class="card">
+            <div class="card-header">
+                <i class="material-icons">settings</i>
+                Acciones Principales
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-lg-3 col-md-6">
+                        <button class="btn btn-primary btn-lg w-100" onclick="showNuevoEmpleadoModal()">
+                            <i class="material-icons">person_add</i>
+                            Nuevo Empleado
+                        </button>
+                    </div>
+                    <div class="col-lg-3 col-md-6">
+                        <button class="btn btn-success btn-lg w-100" onclick="showPedidosModal()">
+                            <i class="material-icons">shopping_cart</i>
+                            Pedidos de Dotación
+                        </button>
+                    </div>
+                    <div class="col-lg-3 col-md-6">
+                        <button class="btn btn-info btn-lg w-100" onclick="showAsignacionesModal()">
+                            <i class="material-icons">assignment</i>
+                            Asignar Dotación
+                        </button>
+                    </div>
+                    <div class="col-lg-3 col-md-6">
+                        <button class="btn btn-warning btn-lg w-100" onclick="showReportesModal()">
+                            <i class="material-icons">bar_chart</i>
+                            Reportes
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Gráficos y Métricas -->
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header">
+                <i class="material-icons">bar_chart</i>
+                Distribución por Área
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="areaChart" height="300"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="material-icons">donut_small</i>
+                Estado de Dotación
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="dotacionChart" height="300"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Tabla de Empleados Recientes -->
+<div class="row">
+    <div class="col-lg-12">
+        <div class="card">
+            <div class="card-header">
+                <i class="material-icons">people</i>
+                Empleados Recientes
+                <div class="card-tools">
+                    <button class="btn btn-sm btn-primary" onclick="showTodosEmpleados()">
+                        Ver Todos
+                    </button>
+                </div>
+            </div>
+            <div class="card-body">
+                {% if empleados %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Empleado</th>
+                                <th>Área</th>
+                                <th>Cargo</th>
+                                <th>Estado</th>
+                                <th>Dotación</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for empleado in empleados[:10] %}
+                            <tr>
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        <div class="avatar-circle" style="background-color: {{ '#f44336' if loop.index % 4 == 1 else '#4caf50' if loop.index % 4 == 2 else '#2196f3' if loop.index % 4 == 3 else '#ff9800' }}">
+                                            {{ empleado.nombre[0] }}{{ empleado.apellido[0] if empleado.apellido else '' }}
+                                        </div>
+                                        <div class="ml-2">
+                                            <strong>{{ empleado.nombre }} {{ empleado.apellido }}</strong><br>
+                                            <small class="text-muted">{{ empleado.cedula }}</small>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>{{ empleado.area_trabajo or 'N/A' }}</td>
+                                <td>{{ empleado.cargo or 'N/A' }}</td>
+                                <td>
+                                    <span class="badge badge-{{ 'success' if empleado.estado_laboral == 'Activo' else 'danger' }}">
+                                        {{ empleado.estado_laboral or 'N/A' }}
+                                    </span>
+                                </td>
+                                <td>
+                                    {% if empleado.dotaciones %}
+                                        <span class="badge badge-success">
+                                            <i class="material-icons">check</i>
+                                            Asignada
+                                        </span>
+                                    {% else %}
+                                        <span class="badge badge-warning">
+                                            <i class="material-icons">pending</i>
+                                            Pendiente
+                                        </span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div class="btn-group">
+                                        <button class="btn btn-sm btn-primary" onclick="verEmpleado('{{ empleado.id }}')">
+                                            <i class="material-icons">visibility</i>
+                                        </button>
+                                        <button class="btn btn-sm btn-success" onclick="asignarDotacion('{{ empleado.id }}')">
+                                            <i class="material-icons">assignment</i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="empty-state">
+                    <i class="material-icons">group_add</i>
+                    <h3>No hay empleados registrados</h3>
+                    <p>Comienza agregando empleados al sistema</p>
+                    <button class="btn btn-primary" onclick="showNuevoEmpleadoModal()">
+                        <i class="material-icons">person_add</i>
+                        Agregar Primer Empleado
+                    </button>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Nuevo Empleado -->
+<div class="modal fade" id="nuevoEmpleadoModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="material-icons">person_add</i>
+                    Agregar Nuevo Empleado
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form action="{{ url_for('nuevo_empleado') }}" method="post">
+                <div class="modal-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label class="form-label">Cédula *</label>
+                                <input type="text" class="form-control" name="cedula" required>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label class="form-label">Nombre *</label>
+                                <input type="text" class="form-control" name="nombre" required>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label class="form-label">Apellido *</label>
+                                <input type="text" class="form-control" name="apellido" required>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label class="form-label">Área de Trabajo</label>
+                                <select class="form-control form-select" name="area_trabajo">
+                                    <option value="">Seleccionar área</option>
+                                    <option value="Administración">Administración</option>
+                                    <option value="Producción">Producción</option>
+                                    <option value="Almacén">Almacén</option>
+                                    <option value="Ventas">Ventas</option>
+                                    <option value="Mantenimiento">Mantenimiento</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label class="form-label">Cargo</label>
+                                <input type="text" class="form-control" name="cargo">
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label class="form-label">Estado Laboral</label>
+                                <select class="form-control form-select" name="estado_laboral">
+                                    <option value="Activo" selected>Activo</option>
+                                    <option value="Inactivo">Inactivo</option>
+                                    <option value="Suspendido">Suspendido</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="material-icons">save</i>
+                        Guardar Empleado
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Pedidos de Dotación -->
+<div class="modal fade" id="pedidosModal" tabindex="-1">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="material-icons">shopping_cart</i>
+                    Pedidos de Dotación
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row">
+                    <div class="col-md-4">
+                        <div class="card">
+                            <div class="card-header">
+                                <h6>Seleccionar Empleados</h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="form-group">
+                                    <label class="form-label">Buscar Empleado</label>
+                                    <input type="text" class="form-control" id="buscarEmpleado" placeholder="Nombre o cédula">
+                                </div>
+                                <div class="empleados-list" style="max-height: 300px; overflow-y: auto;">
+                                    {% for empleado in empleados %}
+                                    <div class="form-check empleado-item">
+                                        <input class="form-check-input" type="checkbox" value="{{ empleado.id }}" id="emp{{ empleado.id }}">
+                                        <label class="form-check-label" for="emp{{ empleado.id }}">
+                                            <strong>{{ empleado.nombre }} {{ empleado.apellido }}</strong><br>
+                                            <small>{{ empleado.cedula }} - {{ empleado.area_trabajo }}</small>
+                                        </label>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-8">
+                        <div class="card">
+                            <div class="card-header">
+                                <h6>Configurar Pedido</h6>
+                            </div>
+                            <div class="card-body">
+                                <form id="pedidoForm">
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <div class="form-group">
+                                                <label class="form-label">Tipo de Prenda</label>
+                                                <select class="form-control form-select" name="tipo_prenda" required>
+                                                    <option value="">Seleccionar prenda</option>
+                                                    <option value="Camiseta">Camiseta</option>
+                                                    <option value="Pantalón">Pantalón</option>
+                                                    <option value="Zapatos">Zapatos</option>
+                                                    <option value="Chaleco">Chaleco</option>
+                                                    <option value="Gorra">Gorra</option>
+                                                    <option value="Guantes">Guantes</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="form-group">
+                                                <label class="form-label">Talla</label>
+                                                <select class="form-control form-select" name="talla" required>
+                                                    <option value="">Seleccionar talla</option>
+                                                    <option value="XS">XS</option>
+                                                    <option value="S">S</option>
+                                                    <option value="M">M</option>
+                                                    <option value="L">L</option>
+                                                    <option value="XL">XL</option>
+                                                    <option value="XXL">XXL</option>
+                                                    <option value="XXXL">XXXL</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <div class="form-group">
+                                                <label class="form-label">Cantidad por Empleado</label>
+                                                <input type="number" class="form-control" name="cantidad" min="1" value="1" required>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="form-group">
+                                                <label class="form-label">Fecha de Entrega</label>
+                                                <input type="date" class="form-control" name="fecha_entrega" required>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label">Observaciones</label>
+                                        <textarea class="form-control" name="observaciones" rows="3" placeholder="Observaciones adicionales del pedido"></textarea>
+                                    </div>
+                                    <div class="pedido-preview" id="pedidoPreview" style="display: none;">
+                                        <h6>Resumen del Pedido</h6>
+                                        <div class="table-responsive">
+                                            <table class="table table-sm">
+                                                <thead>
+                                                    <tr>
+                                                        <th>Empleado</th>
+                                                        <th>Prenda</th>
+                                                        <th>Talla</th>
+                                                        <th>Cantidad</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody id="pedidoDetalle">
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-info" onclick="previewPedido()">
+                    <i class="material-icons">preview</i>
+                    Vista Previa
+                </button>
+                <button type="button" class="btn btn-success" onclick="procesarPedido()">
+                    <i class="material-icons">check</i>
+                    Procesar Pedido
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Asignaciones -->
+<div class="modal fade" id="asignacionesModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="material-icons">assignment</i>
+                    Asignar Dotación a Empleado
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="asignacionForm">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label class="form-label">Empleado</label>
+                                <select class="form-control form-select" name="empleado_id" required>
+                                    <option value="">Seleccionar empleado</option>
+                                    {% for empleado in empleados %}
+                                    <option value="{{ empleado.id }}">{{ empleado.nombre }} {{ empleado.apellido }} - {{ empleado.cedula }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label class="form-label">Fecha de Asignación</label>
+                                <input type="date" class="form-control" name="fecha_asignacion" required>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="dotaciones-container">
+                        <h6>Prendas a Asignar</h6>
+                        <div id="prendasAsignar">
+                            <div class="prenda-row">
+                                <div class="row">
+                                    <div class="col-md-4">
+                                        <div class="form-group">
+                                            <label class="form-label">Prenda</label>
+                                            <select class="form-control form-select" name="prendas[0][tipo]" required>
+                                                <option value="">Seleccionar</option>
+                                                <option value="Camiseta">Camiseta</option>
+                                                <option value="Pantalón">Pantalón</option>
+                                                <option value="Zapatos">Zapatos</option>
+                                                <option value="Chaleco">Chaleco</option>
+                                                <option value="Gorra">Gorra</option>
+                                                <option value="Guantes">Guantes</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="form-group">
+                                            <label class="form-label">Talla</label>
+                                            <select class="form-control form-select" name="prendas[0][talla]" required>
+                                                <option value="">Talla</option>
+                                                <option value="XS">XS</option>
+                                                <option value="S">S</option>
+                                                <option value="M">M</option>
+                                                <option value="L">L</option>
+                                                <option value="XL">XL</option>
+                                                <option value="XXL">XXL</option>
+                                                <option value="XXXL">XXXL</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="form-group">
+                                            <label class="form-label">Cantidad</label>
+                                            <input type="number" class="form-control" name="prendas[0][cantidad]" min="1" value="1" required>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-2">
+                                        <div class="form-group">
+                                            <label class="form-label">&nbsp;</label>
+                                            <button type="button" class="btn btn-danger btn-sm w-100" onclick="removePrenda(this)">
+                                                <i class="material-icons">remove</i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <button type="button" class="btn btn-sm btn-secondary" onclick="addPrenda()">
+                            <i class="material-icons">add</i>
+                            Agregar Prenda
+                        </button>
+                    </div>
+                    <div class="form-group mt-3">
+                        <label class="form-label">Observaciones</label>
+                        <textarea class="form-control" name="observaciones" rows="3" placeholder="Observaciones de la asignación"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-success" onclick="procesarAsignacion()">
+                    <i class="material-icons">save</i>
+                    Asignar Dotación
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Scripts del Dashboard -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+// Variables globales
+let prendaIndex = 1;
+
+// Función para mostrar modales
+function showNuevoEmpleadoModal() {
+    new bootstrap.Modal(document.getElementById('nuevoEmpleadoModal')).show();
+}
+
+function showPedidosModal() {
+    new bootstrap.Modal(document.getElementById('pedidosModal')).show();
+}
+
+function showAsignacionesModal() {
+    new bootstrap.Modal(document.getElementById('asignacionesModal')).show();
+}
+
+function showReportesModal() {
+    alert('Funcionalidad de reportes en desarrollo');
+}
+
+// Búsqueda de empleados en pedidos
+document.addEventListener('DOMContentLoaded', function() {
+    const buscarEmpleado = document.getElementById('buscarEmpleado');
+    if (buscarEmpleado) {
+        buscarEmpleado.addEventListener('input', function(e) {
+            const searchTerm = e.target.value.toLowerCase();
+            const empleados = document.querySelectorAll('.empleado-item');
+            
+            empleados.forEach(emp => {
+                const text = emp.textContent.toLowerCase();
+                emp.style.display = text.includes(searchTerm) ? 'block' : 'none';
+            });
+        });
+    }
+});
+
+// Preview del pedido
+function previewPedido() {
+    const form = document.getElementById('pedidoForm');
+    const formData = new FormData(form);
+    const selectedEmpleados = document.querySelectorAll('.empleado-item input:checked');
+    
+    if (selectedEmpleados.length === 0) {
+        alert('Debe seleccionar al menos un empleado');
+        return;
+    }
+    
+    if (!formData.get('tipo_prenda') || !formData.get('talla')) {
+        alert('Debe completar los datos de la prenda');
+        return;
+    }
+    
+    const preview = document.getElementById('pedidoPreview');
+    const detalle = document.getElementById('pedidoDetalle');
+    
+    detalle.innerHTML = '';
+    
+    selectedEmpleados.forEach(checkbox => {
+        const label = checkbox.nextElementSibling;
+        const empleadoInfo = label.innerHTML.split('<br>');
+        const nombre = empleadoInfo[0].replace('<strong>', '').replace('</strong>', '');
+        
+        const row = `
+            <tr>
+                <td>${nombre}</td>
+                <td>${formData.get('tipo_prenda')}</td>
+                <td>${formData.get('talla')}</td>
+                <td>${formData.get('cantidad')}</td>
+            </tr>
+        `;
+        detalle.innerHTML += row;
+    });
+    
+    preview.style.display = 'block';
+}
+
+// Procesar pedido
+function procesarPedido() {
+    const selectedEmpleados = document.querySelectorAll('.empleado-item input:checked');
+    const form = document.getElementById('pedidoForm');
+    const formData = new FormData(form);
+    
+    if (selectedEmpleados.length === 0) {
+        alert('Debe seleccionar al menos un empleado');
+        return;
+    }
+    
+    alert(`Pedido procesado exitosamente para ${selectedEmpleados.length} empleados`);
+    
+    bootstrap.Modal.getInstance(document.getElementById('pedidosModal')).hide();
+    form.reset();
+    selectedEmpleados.forEach(cb => cb.checked = false);
+    document.getElementById('pedidoPreview').style.display = 'none';
+}
+
+// Gestión de prendas en asignaciones
+function addPrenda() {
+    const container = document.getElementById('prendasAsignar');
+    const newRow = document.createElement('div');
+    newRow.className = 'prenda-row';
+    newRow.innerHTML = `
+        <div class="row">
+            <div class="col-md-4">
+                <div class="form-group">
+                    <select class="form-control form-select" name="prendas[${prendaIndex}][tipo]" required>
+                        <option value="">Seleccionar</option>
+                        <option value="Camiseta">Camiseta</option>
+                        <option value="Pantalón">Pantalón</option>
+                        <option value="Zapatos">Zapatos</option>
+                        <option value="Chaleco">Chaleco</option>
+                        <option value="Gorra">Gorra</option>
+                        <option value="Guantes">Guantes</option>
+                    </select>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="form-group">
+                    <select class="form-control form-select" name="prendas[${prendaIndex}][talla]" required>
+                        <option value="">Talla</option>
+                        <option value="XS">XS</option>
+                        <option value="S">S</option>
+                        <option value="M">M</option>
+                        <option value="L">L</option>
+                        <option value="XL">XL</option>
+                        <option value="XXL">XXL</option>
+                        <option value="XXXL">XXXL</option>
+                    </select>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="form-group">
+                    <input type="number" class="form-control" name="prendas[${prendaIndex}][cantidad]" min="1" value="1" required>
+                </div>
+            </div>
+            <div class="col-md-2">
+                <div class="form-group">
+                    <button type="button" class="btn btn-danger btn-sm w-100" onclick="removePrenda(this)">
+                        <i class="material-icons">remove</i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    `;
+    container.appendChild(newRow);
+    prendaIndex++;
+}
+
+function removePrenda(button) {
+    const row = button.closest('.prenda-row');
+    if (document.querySelectorAll('.prenda-row').length > 1) {
+        row.remove();
+    } else {
+        alert('Debe mantener al menos una prenda');
+    }
+}
+
+// Procesar asignación
+function procesarAsignacion() {
+    const form = document.getElementById('asignacionForm');
+    const formData = new FormData(form);
+    
+    if (!formData.get('empleado_id')) {
+        alert('Debe seleccionar un empleado');
+        return;
+    }
+    
+    alert('Dotación asignada exitosamente');
+    
+    bootstrap.Modal.getInstance(document.getElementById('asignacionesModal')).hide();
+    form.reset();
+}
+
+// Inicializar gráficos cuando el documento esté listo
+document.addEventListener('DOMContentLoaded', function() {
+    // Establecer fecha actual
+    const fechaInput = document.querySelector('[name="fecha_asignacion"]');
+    if (fechaInput) {
+        const today = new Date().toISOString().split('T')[0];
+        fechaInput.value = today;
+    }
+    
+    // Gráfico de áreas
+    const areaCtx = document.getElementById('areaChart');
+    if (areaCtx) {
+        new Chart(areaCtx.getContext('2d'), {
+            type: 'bar',
+            data: {
+                labels: ['Administración', 'Producción', 'Almacén', 'Ventas', 'Mantenimiento'],
+                datasets: [{
+                    label: 'Empleados por Área',
+                    data: [12, 19, 3, 5, 2],
+                    backgroundColor: [
+                        '#f44336',
+                        '#4caf50',
+                        '#2196f3',
+                        '#ff9800',
+                        '#9c27b0'
+                    ]
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                }
+            }
+        });
+    }
+    
+    // Gráfico de dotación
+    const dotacionCtx = document.getElementById('dotacionChart');
+    if (dotacionCtx) {
+        new Chart(dotacionCtx.getContext('2d'), {
+            type: 'doughnut',
+            data: {
+                labels: ['Con Dotación', 'Pendiente'],
+                datasets: [{
+                    data: [{{ empleados|selectattr('dotaciones')|list|length }}, {{ empleados|length - empleados|selectattr('dotaciones')|list|length }}],
+                    backgroundColor: ['#4caf50', '#ff9800']
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false
+            }
+        });
+    }
+});
+
+// Funciones adicionales
+function verEmpleado(id) {
+    alert('Ver detalles del empleado ID: ' + id);
+}
+
+function asignarDotacion(id) {
+    document.querySelector('[name="empleado_id"]').value = id;
+    showAsignacionesModal();
+}
+
+function showTodosEmpleados() {
+    alert('Mostrar todos los empleados - funcionalidad en desarrollo');
+}
+</script>
+
+{% endblock %}

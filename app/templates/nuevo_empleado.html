@@ -1,0 +1,184 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="section-header">
+            <i class="bi bi-person-plus"></i>
+            Nuevo Empleado
+        </div>
+    </div>
+</div>
+
+<form method="POST">
+    {{ form.hidden_tag() }}
+    
+    <div class="row">
+        <!-- Información Personal -->
+        <div class="col-lg-6">
+            <div class="card">
+                <div class="card-header">
+                    <i class="bi bi-person-vcard"></i> Información Personal
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            {{ form.tipo_documento.label(class="form-label") }}
+                            {{ form.tipo_documento(class="form-select") }}
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            {{ form.identificacion.label(class="form-label") }}
+                            {{ form.identificacion(class="form-control", placeholder="Número de identificación") }}
+                        </div>
+                        <div class="col-12 mb-3">
+                            {{ form.nombre.label(class="form-label") }}
+                            {{ form.nombre(class="form-control", placeholder="Nombre completo del empleado") }}
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            {{ form.genero.label(class="form-label") }}
+                            {{ form.genero(class="form-select") }}
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            {{ form.estado_laboral.label(class="form-label") }}
+                            {{ form.estado_laboral(class="form-select") }}
+                        </div>
+                        <div class="col-12 mb-3">
+                            {{ form.email.label(class="form-label") }}
+                            {{ form.email(class="form-control", placeholder="correo@empresa.com") }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Información Laboral -->
+        <div class="col-lg-6">
+            <div class="card">
+                <div class="card-header">
+                    <i class="bi bi-building"></i> Información Laboral
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            {{ form.fecha_ingreso.label(class="form-label") }}
+                            {{ form.fecha_ingreso(class="form-control", type="date") }}
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            {{ form.fecha_enganche.label(class="form-label") }}
+                            {{ form.fecha_enganche(class="form-control", type="date") }}
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            {{ form.sueldo.label(class="form-label") }}
+                            {{ form.sueldo(class="form-control", placeholder="0.00") }}
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            {{ form.codigo_empleado.label(class="form-label") }}
+                            {{ form.codigo_empleado(class="form-control", placeholder="Código único") }}
+                        </div>
+                        <div class="col-12 mb-3">
+                            {{ form.centro_costo.label(class="form-label") }}
+                            {{ form.centro_costo(class="form-control", placeholder="Nombre del centro de costo") }}
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            {{ form.codigo_centro_costo.label(class="form-label") }}
+                            {{ form.codigo_centro_costo(class="form-control", placeholder="Código CC") }}
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            {{ form.codigo_unidad.label(class="form-label") }}
+                            {{ form.codigo_unidad(class="form-control", placeholder="Código unidad") }}
+                        </div>
+                        <div class="col-12 mb-3">
+                            {{ form.nombre_unidad.label(class="form-label") }}
+                            {{ form.nombre_unidad(class="form-control", placeholder="Nombre de la unidad") }}
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            {{ form.codigo_zona.label(class="form-label") }}
+                            {{ form.codigo_zona(class="form-control", placeholder="Código zona") }}
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            {{ form.zona_economica.label(class="form-label") }}
+                            {{ form.zona_economica(class="form-control", placeholder="Zona económica") }}
+                                </div>
+                        <div class="col-md-6 mb-3">
+                            {{ form.linea_costo.label(class="form-label") }}
+                            {{ form.linea_costo(class="form-control", placeholder="Línea de costo") }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Información de Dotación -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <i class="bi bi-bag-check"></i> Dotación Asignada
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-lg-4 col-md-6 mb-3">
+                            {{ form.dotacion_calzado.label(class="form-label") }}
+                            {{ form.dotacion_calzado(class="form-select") }}
+                        </div>
+                        <div class="col-lg-4 col-md-6 mb-3">
+                            {{ form.dotacion_camisa.label(class="form-label") }}
+                            {{ form.dotacion_camisa(class="form-select") }}
+                        </div>
+                        <div class="col-lg-4 col-md-6 mb-3">
+                            {{ form.dotacion_gorra.label(class="form-label") }}
+                            {{ form.dotacion_gorra(class="form-select") }}
+                        </div>
+                        <div class="col-lg-4 col-md-6 mb-3">
+                            {{ form.dotacion_pantalon.label(class="form-label") }}
+                            {{ form.dotacion_pantalon(class="form-select") }}
+                        </div>
+                        <div class="col-lg-4 col-md-6 mb-3">
+                            {{ form.dotacion_proteccion.label(class="form-label") }}
+                            {{ form.dotacion_proteccion(class="form-select") }}
+                        </div>
+                        <div class="col-lg-4 col-md-6 mb-3">
+                            {{ form.uniforme_dos_piezas.label(class="form-label") }}
+                            {{ form.uniforme_dos_piezas(class="form-select") }}
+                        </div>
+                    
+                    <!-- Tallas -->
+                    <div class="row mt-4">
+                        <div class="col-12">
+                            <h6 class="text-primary mb-3">
+                                <i class="bi bi-rulers"></i> Tallas
+                            </h6>
+                        </div>
+                        <div class="col-lg-3 col-md-6 mb-3">
+                            {{ form.talla_calzado.label(class="form-label") }}
+                            {{ form.talla_calzado(class="form-select") }}
+                        </div>
+                        <div class="col-lg-3 col-md-6 mb-3">
+                            {{ form.talla_pantalon.label(class="form-label") }}
+                            {{ form.talla_pantalon(class="form-select") }}
+                        </div>
+                        <div class="col-lg-3 col-md-6 mb-3">
+                            {{ form.talla_camisa.label(class="form-label") }}
+                            {{ form.talla_camisa(class="form-select") }}
+                        </div>
+                        <div class="col-lg-3 col-md-6 mb-3">
+                            {{ form.genero_dotacion.label(class="form-label") }}
+                            {{ form.genero_dotacion(class="form-select") }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Botones de Acción -->
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex gap-2 justify-content-end">
+                <a href="{{ url_for('index') }}" class="btn btn-secondary">
+                    <i class="bi bi-arrow-left"></i> Cancelar
+                </a>
+                {{ form.submit(class="btn btn-primary") }}
+    </div>
+</form>
+{% endblock %}

@@ -1,0 +1,3343 @@
+{% extends 'base.html' %}
+
+{% block title %}DotarAP - Dashboard{% endblock %}
+
+{% block content %}
+<!-- Dashboard Header -->
+<div class="dashboard-header">
+    <h1><i class="material-icons">dashboard</i> Dashboard de Control</h1>
+    <p>Métricas y KPIs del sistema de dotación</p>
+</div>
+
+<!-- KPI Cards -->
+<div class="row">
+    <div class="col-lg-3 col-md-6">
+        <div class="info-box bg-red hover-expand-effect">
+            <div class="info-box-icon">
+                <i class="material-icons">people</i>
+            </div>
+            <div class="info-box-content">
+                <div class="info-box-text">Total Empleados</div>
+                <div class="info-box-number">{{ empleados|length }}</div>
+                <div class="info-box-progress">
+                    <div class="progress-bar" style="width: 100%"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-3 col-md-6">
+        <div class="info-box bg-green hover-expand-effect">
+            <div class="info-box-icon">
+                <i class="material-icons">check_circle</i>
+            </div>
+            <div class="info-box-content">
+                <div class="info-box-text">Empleados Activos</div>
+                <div class="info-box-number">{{ empleados|selectattr('estado_laboral', 'equalto', 'Activo')|list|length }}</div>
+                <div class="info-box-progress">
+                    <div class="progress-bar" style="width: {{ ((empleados|selectattr('estado_laboral', 'equalto', 'Activo')|list|length / empleados|length) * 100) if empleados|length > 0 else 0 }}%"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-3 col-md-6">
+        <div class="info-box bg-blue hover-expand-effect">
+            <div class="info-box-icon">
+                <i class="material-icons">local_mall</i>
+            </div>
+            <div class="info-box-content">
+                <div class="info-box-text">Con Dotación</div>
+                <div class="info-box-number">{{ empleados|selectattr('dotaciones')|list|length }}</div>
+                <div class="info-box-progress">
+                    <div class="progress-bar" style="width: {{ ((empleados|selectattr('dotaciones')|list|length / empleados|length) * 100) if empleados|length > 0 else 0 }}%"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-3 col-md-6">
+        <div class="info-box bg-orange hover-expand-effect">
+            <div class="info-box-icon">
+                <i class="material-icons">pending</i>
+            </div>
+            <div class="info-box-content">
+                <div class="info-box-text">Pendientes</div>
+                <div class="info-box-number">{{ (empleados|length - empleados|selectattr('dotaciones')|list|length) }}</div>
+                <div class="info-box-progress">
+                    <div class="progress-bar" style="width: {{ (((empleados|length - empleados|selectattr('dotaciones')|list|length) / empleados|length) * 100) if empleados|length > 0 else 0 }}%"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Acciones Principales -->
+<div class="row">
+    <div class="col-lg-12">
+        <div class="card">
+            <div class="card-header">
+                <i class="material-icons">settings</i>
+                Acciones Principales
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-lg-3 col-md-6">
+                        <button class="btn btn-primary btn-lg w-100" onclick="showNuevoEmpleadoModal()">
+                            <i class="material-icons">person_add</i>
+                            Nuevo Empleado
+                        </button>
+                    </div>
+                    <div class="col-lg-3 col-md-6">
+                        <button class="btn btn-success btn-lg w-100" onclick="showPedidosModal()">
+                            <i class="material-icons">shopping_cart</i>
+                            Pedidos de Dotación
+                        </button>
+                    </div>
+                    <div class="col-lg-3 col-md-6">
+                        <button class="btn btn-info btn-lg w-100" onclick="showAsignacionesModal()">
+                            <i class="material-icons">assignment</i>
+                            Asignar Dotación
+                        </button>
+                    </div>
+                    <div class="col-lg-3 col-md-6">
+                        <button class="btn btn-warning btn-lg w-100" onclick="showReportesModal()">
+                            <i class="material-icons">bar_chart</i>
+                            Reportes
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Gráficos y Métricas -->
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header">
+                <i class="material-icons">bar_chart</i>
+                Distribución por Área
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="areaChart" height="300"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="material-icons">donut_small</i>
+                Estado de Dotación
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="dotacionChart" height="300"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Tabla de Empleados Recientes -->
+<div class="row">
+    <div class="col-lg-12">
+        <div class="card">
+            <div class="card-header">
+                <i class="material-icons">people</i>
+                Empleados Recientes
+                <div class="card-tools">
+                    <button class="btn btn-sm btn-primary" onclick="showTodosEmpleados()">
+                        Ver Todos
+                    </button>
+                </div>
+            </div>
+            <div class="card-body">
+                {% if empleados %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Empleado</th>
+                                <th>Área</th>
+                                <th>Cargo</th>
+                                <th>Estado</th>
+                                <th>Dotación</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for empleado in empleados[:10] %}
+                            <tr>
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        <div class="avatar-circle" style="background-color: {{ '#f44336' if loop.index % 4 == 1 else '#4caf50' if loop.index % 4 == 2 else '#2196f3' if loop.index % 4 == 3 else '#ff9800' }}">
+                                            {{ empleado.nombre[0] }}{{ empleado.apellido[0] if empleado.apellido else '' }}
+                                        </div>
+                                        <div class="ml-2">
+                                            <strong>{{ empleado.nombre }} {{ empleado.apellido }}</strong><br>
+                                            <small class="text-muted">{{ empleado.cedula }}</small>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>{{ empleado.area_trabajo or 'N/A' }}</td>
+                                <td>{{ empleado.cargo or 'N/A' }}</td>
+                                <td>
+                                    <span class="badge badge-{{ 'success' if empleado.estado_laboral == 'Activo' else 'danger' }}">
+                                        {{ empleado.estado_laboral or 'N/A' }}
+                                    </span>
+                                </td>
+                                <td>
+                                    {% if empleado.dotaciones %}
+                                        <span class="badge badge-success">
+                                            <i class="material-icons">check</i>
+                                            Asignada
+                                        </span>
+                                    {% else %}
+                                        <span class="badge badge-warning">
+                                            <i class="material-icons">pending</i>
+                                            Pendiente
+                                        </span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div class="btn-group">
+                                        <button class="btn btn-sm btn-primary" onclick="verEmpleado('{{ empleado.id }}')">
+                                            <i class="material-icons">visibility</i>
+                                        </button>
+                                        <button class="btn btn-sm btn-success" onclick="asignarDotacion('{{ empleado.id }}')">
+                                            <i class="material-icons">assignment</i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="empty-state">
+                    <i class="material-icons">group_add</i>
+                    <h3>No hay empleados registrados</h3>
+                    <p>Comienza agregando empleados al sistema</p>
+                    <button class="btn btn-primary" onclick="showNuevoEmpleadoModal()">
+                        <i class="material-icons">person_add</i>
+                        Agregar Primer Empleado
+                    </button>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Nuevo Empleado -->
+<div class="modal fade" id="nuevoEmpleadoModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="material-icons">person_add</i>
+                    Agregar Nuevo Empleado
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form action="{{ url_for('empleados') }}" method="post">
+                <div class="modal-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label class="form-label">Cédula *</label>
+                                <input type="text" class="form-control" name="cedula" required>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label class="form-label">Nombre *</label>
+                                <input type="text" class="form-control" name="nombre" required>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label class="form-label">Apellido *</label>
+                                <input type="text" class="form-control" name="apellido" required>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label class="form-label">Área de Trabajo</label>
+                                <select class="form-control form-select" name="area_trabajo">
+                                    <option value="">Seleccionar área</option>
+                                    <option value="Administración">Administración</option>
+                                    <option value="Producción">Producción</option>
+                                    <option value="Almacén">Almacén</option>
+                                    <option value="Ventas">Ventas</option>
+                                    <option value="Mantenimiento">Mantenimiento</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label class="form-label">Cargo</label>
+                                <input type="text" class="form-control" name="cargo">
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label class="form-label">Estado Laboral</label>
+                                <select class="form-control form-select" name="estado_laboral">
+                                    <option value="Activo" selected>Activo</option>
+                                    <option value="Inactivo">Inactivo</option>
+                                    <option value="Suspendido">Suspendido</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="material-icons">save</i>
+                        Guardar Empleado
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Pedidos de Dotación -->
+<div class="modal fade" id="pedidosModal" tabindex="-1">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="material-icons">shopping_cart</i>
+                    Sistema de Pedidos de Dotación
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <!-- Pestañas de Tipo de Pedido -->
+                <ul class="nav nav-tabs mb-4" id="pedidoTabs" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active" id="global-tab" data-bs-toggle="tab" data-bs-target="#global" type="button" role="tab">
+                            <i class="material-icons">public</i>
+                            Pedido Global
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="zona-tab" data-bs-toggle="tab" data-bs-target="#zona" type="button" role="tab">
+                            <i class="material-icons">map</i>
+                            Pedido por Zona
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="segmentado-tab" data-bs-toggle="tab" data-bs-target="#segmentado" type="button" role="tab">
+                            <i class="material-icons">segment</i>
+                            Pedidos Segmentados
+                        </button>
+                    </li>
+                </ul>
+
+                <div class="tab-content" id="pedidoTabContent">
+                    <!-- TAB: Pedido Global -->
+                    <div class="tab-pane fade show active" id="global" role="tabpanel">
+                        <!-- Subsecciones dentro del Pedido Global -->
+                        <div class="row mb-3">
+                            <div class="col-12">
+                                <div class="btn-group w-100" role="group">
+                                    <input type="radio" class="btn-check" name="tipoSeleccion" id="seleccionManual" value="manual" checked>
+                                    <label class="btn btn-outline-primary" for="seleccionManual">
+                                        <i class="material-icons">touch_app</i>
+                                        Selección Manual
+                                    </label>
+                                    
+                                    <input type="radio" class="btn-check" name="tipoSeleccion" id="seleccionArea" value="area">
+                                    <label class="btn btn-outline-primary" for="seleccionArea">
+                                        <i class="material-icons">business</i>
+                                        Por Área
+                                    </label>
+                                    
+                                    <input type="radio" class="btn-check" name="tipoSeleccion" id="seleccionCargo" value="cargo">
+                                    <label class="btn btn-outline-primary" for="seleccionCargo">
+                                        <i class="material-icons">work</i>
+                                        Por Cargo
+                                    </label>
+                                    
+                                    <input type="radio" class="btn-check" name="tipoSeleccion" id="seleccionEstado" value="estado">
+                                    <label class="btn btn-outline-primary" for="seleccionEstado">
+                                        <i class="material-icons">assignment_ind</i>
+                                        Por Estado
+                                    </label>
+                                    
+                                    <input type="radio" class="btn-check" name="tipoSeleccion" id="seleccionFecha" value="fecha">
+                                    <label class="btn btn-outline-primary" for="seleccionFecha">
+                                        <i class="material-icons">date_range</i>
+                                        Por Fecha Ingreso
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-4">
+                                <div class="card">
+                                    <div class="card-header d-flex justify-content-between align-items-center">
+                                        <h6><i class="material-icons">people</i> <span id="tituloSeleccion">Selección Manual</span></h6>
+                                        <small class="text-muted"><span id="contadorSeleccionados">0</span> seleccionados</small>
+                                    </div>
+                                    <div class="card-body">
+                                        <!-- Sección de Selección Manual -->
+                                        <div id="seccionManual">
+                                            <div class="form-group">
+                                                <label class="form-label">Buscar Empleado</label>
+                                                <input type="text" class="form-control" id="buscarEmpleadoGlobal" placeholder="Nombre o cédula">
+                                            </div>
+                                            <div class="form-check mb-3">
+                                                <input class="form-check-input" type="checkbox" id="selectAllGlobal">
+                                                <label class="form-check-label" for="selectAllGlobal">
+                                                    <strong>Seleccionar Todos</strong>
+                                                </label>
+                                            </div>
+                                            <div class="empleados-list-global" style="max-height: 300px; overflow-y: auto;">
+                                                {% for empleado in empleados %}
+                                                <div class="form-check empleado-item-global" data-area="{{ empleado.area_trabajo|default('Sin área') }}" data-cargo="{{ empleado.cargo|default('Sin cargo') }}" data-estado="{{ empleado.estado_laboral }}" data-fecha="{{ empleado.fecha_ingreso }}">
+                                                    <input class="form-check-input empleado-checkbox-global" type="checkbox" value="{{ empleado.id }}" id="empGlobal{{ empleado.id }}">
+                                                    <label class="form-check-label" for="empGlobal{{ empleado.id }}">
+                                                        <strong>{{ empleado.nombre }} {{ empleado.apellido }}</strong><br>
+                                                        <small>{{ empleado.cedula }} - {{ empleado.area_trabajo or 'Sin área' }}</small>
+                                                    </label>
+                                                </div>
+                                                {% endfor %}
+                                            </div>
+                                        </div>
+
+                                        <!-- Sección de Selección por Criterios -->
+                                        <div id="seccionCriterios" style="display: none;">
+                                            <div class="form-group">
+                                                <label class="form-label">Seleccionar Opciones</label>
+                                                <div id="opcionesCriterios" style="max-height: 300px; overflow-y: auto;">
+                                                    <!-- Se llenará dinámicamente -->
+                                                </div>
+                                            </div>
+                                            <div class="form-check mb-3">
+                                                <input class="form-check-input" type="checkbox" id="selectAllCriterios">
+                                                <label class="form-check-label" for="selectAllCriterios">
+                                                    <strong>Seleccionar Todos</strong>
+                                                </label>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="col-md-8">
+                                <div class="card">
+                                    <div class="card-header">
+                                        <h6><i class="material-icons">settings</i> Configuración del Pedido</h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <form id="pedidoGlobalForm">
+                                            <div class="row">
+                                                <div class="col-md-6">
+                                                    <div class="form-group">
+                                                        <label class="form-label">Tipo de Prenda</label>
+                                                        <select class="form-control form-select" name="tipo_prenda" required>
+                                                            <option value="">Seleccionar prenda</option>
+                                                            <option value="Camiseta">Camiseta</option>
+                                                            <option value="Pantalón">Pantalón</option>
+                                                            <option value="Zapatos">Zapatos</option>
+                                                            <option value="Chaleco">Chaleco</option>
+                                                            <option value="Gorra">Gorra</option>
+                                                            <option value="Guantes">Guantes</option>
+                                                        </select>
+                                                    </div>
+                                                </div>
+                                                <div class="col-md-6">
+                                                    <div class="form-group">
+                                                        <label class="form-label">Talla Uniforme</label>
+                                                        <select class="form-control form-select" name="talla_uniforme">
+                                                            <option value="">Tallas individuales</option>
+                                                            <option value="XS">XS para todos</option>
+                                                            <option value="S">S para todos</option>
+                                                            <option value="M">M para todos</option>
+                                                            <option value="L">L para todos</option>
+                                                            <option value="XL">XL para todos</option>
+                                                            <option value="XXL">XXL para todos</option>
+                                                            <option value="XXXL">XXXL para todos</option>
+                                                        </select>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="row">
+                                                <div class="col-md-6">
+                                                    <div class="form-group">
+                                                        <label class="form-label">Cantidad por Empleado</label>
+                                                        <input type="number" class="form-control" name="cantidad" min="1" value="1" required>
+                                                    </div>
+                                                </div>
+                                                <div class="col-md-6">
+                                                    <div class="form-group">
+                                                        <label class="form-label">Fecha de Entrega</label>
+                                                        <input type="date" class="form-control" name="fecha_entrega" required>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="form-group">
+                                                <label class="form-label">Observaciones</label>
+                                                <textarea class="form-control" name="observaciones" rows="2" placeholder="Observaciones del pedido"></textarea>
+                                            </div>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TAB: Pedido por Zona -->
+                    <div class="tab-pane fade" id="zona" role="tabpanel">
+                        <div class="alert alert-primary">
+                            <h5><i class="material-icons">map</i> Gestión de Pedidos por Zona Geográfica</h5>
+                            <p>Organiza y gestiona pedidos según la ubicación geográfica de los empleados o centros de trabajo.</p>
+                        </div>
+                        
+                        <div class="row">
+                            <!-- Panel de Configuración de Zonas -->
+                            <div class="col-md-4">
+                                <div class="card">
+                                    <div class="card-header">
+                                        <h6><i class="material-icons">location_on</i> Configuración de Zonas</h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <!-- Selector de Tipo de Zona -->
+                                        <div class="form-group">
+                                            <label class="form-label">Tipo de Zonificación</label>
+                                            <select class="form-control form-select" id="tipoZonificacion" onchange="actualizarTipoZona()">
+                                                <option value="">Seleccionar tipo</option>
+                                                <option value="geografica">Por Ubicación Geográfica</option>
+                                                <option value="centros">Por Centros de Trabajo</option>
+                                                <option value="rutas">Por Rutas de Entrega</option>
+                                                <option value="personalizada">Zonificación Personalizada</option>
+                                            </select>
+                                        </div>
+
+                                        <!-- Configuración Geográfica -->
+                                        <div id="configGeografica" style="display: none;">
+                                            <div class="form-group">
+                                                <label class="form-label">Regiones Disponibles</label>
+                                                <div id="regionesDisponibles">
+                                                    <div class="form-check">
+                                                        <input class="form-check-input zona-checkbox" type="checkbox" value="norte" id="zonaNorte">
+                                                        <label class="form-check-label" for="zonaNorte">
+                                                            <strong>Zona Norte</strong><br>
+                                                            <small class="text-muted">Barranquilla, Cartagena, Santa Marta</small>
+                                                        </label>
+                                                    </div>
+                                                    <div class="form-check">
+                                                        <input class="form-check-input zona-checkbox" type="checkbox" value="centro" id="zonaCentro">
+                                                        <label class="form-check-label" for="zonaCentro">
+                                                            <strong>Zona Centro</strong><br>
+                                                            <small class="text-muted">Bogotá, Medellín, Bucaramanga</small>
+                                                        </label>
+                                                    </div>
+                                                    <div class="form-check">
+                                                        <input class="form-check-input zona-checkbox" type="checkbox" value="sur" id="zonaSur">
+                                                        <label class="form-check-label" for="zonaSur">
+                                                            <strong>Zona Sur</strong><br>
+                                                            <small class="text-muted">Cali, Neiva, Pasto</small>
+                                                        </label>
+                                                    </div>
+                                                    <div class="form-check">
+                                                        <input class="form-check-input zona-checkbox" type="checkbox" value="oriente" id="zonaOriente">
+                                                        <label class="form-check-label" for="zonaOriente">
+                                                            <strong>Zona Oriente</strong><br>
+                                                            <small class="text-muted">Villavicencio, Yopal, Arauca</small>
+                                                        </label>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <!-- Configuración por Centros -->
+                                        <div id="configCentros" style="display: none;">
+                                            <div class="form-group">
+                                                <label class="form-label">Centros de Trabajo</label>
+                                                <div id="centrosDisponibles">
+                                                    <div class="form-check">
+                                                        <input class="form-check-input zona-checkbox" type="checkbox" value="sede_principal" id="sedePrincipal">
+                                                        <label class="form-check-label" for="sedePrincipal">
+                                                            <strong>Sede Principal</strong><br>
+                                                            <small class="text-muted">Oficinas administrativas</small>
+                                                        </label>
+                                                    </div>
+                                                    <div class="form-check">
+                                                        <input class="form-check-input zona-checkbox" type="checkbox" value="planta_produccion" id="plantaProduccion">
+                                                        <label class="form-check-label" for="plantaProduccion">
+                                                            <strong>Planta de Producción</strong><br>
+                                                            <small class="text-muted">Área industrial</small>
+                                                        </label>
+                                                    </div>
+                                                    <div class="form-check">
+                                                        <input class="form-check-input zona-checkbox" type="checkbox" value="almacen_central" id="almacenCentral">
+                                                        <label class="form-check-label" for="almacenCentral">
+                                                            <strong>Almacén Central</strong><br>
+                                                            <small class="text-muted">Centro de distribución</small>
+                                                        </label>
+                                                    </div>
+                                                    <div class="form-check">
+                                                        <input class="form-check-input zona-checkbox" type="checkbox" value="sucursales" id="sucursales">
+                                                        <label class="form-check-label" for="sucursales">
+                                                            <strong>Sucursales</strong><br>
+                                                            <small class="text-muted">Puntos de venta</small>
+                                                        </label>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <!-- Configuración por Rutas -->
+                                        <div id="configRutas" style="display: none;">
+                                            <div class="form-group">
+                                                <label class="form-label">Rutas de Entrega</label>
+                                                <div id="rutasDisponibles">
+                                                    <div class="form-check">
+                                                        <input class="form-check-input zona-checkbox" type="checkbox" value="ruta_a" id="rutaA">
+                                                        <label class="form-check-label" for="rutaA">
+                                                            <strong>Ruta A - Urbana</strong><br>
+                                                            <small class="text-muted">Centros urbanos principales</small>
+                                                        </label>
+                                                    </div>
+                                                    <div class="form-check">
+                                                        <input class="form-check-input zona-checkbox" type="checkbox" value="ruta_b" id="rutaB">
+                                                        <label class="form-check-label" for="rutaB">
+                                                            <strong>Ruta B - Metropolitana</strong><br>
+                                                            <small class="text-muted">Área metropolitana</small>
+                                                        </label>
+                                                    </div>
+                                                    <div class="form-check">
+                                                        <input class="form-check-input zona-checkbox" type="checkbox" value="ruta_c" id="rutaC">
+                                                        <label class="form-check-label" for="rutaC">
+                                                            <strong>Ruta C - Rural</strong><br>
+                                                            <small class="text-muted">Zonas rurales y remotas</small>
+                                                        </label>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <!-- Configuración Personalizada -->
+                                        <div id="configPersonalizada" style="display: none;">
+                                            <div class="form-group">
+                                                <label class="form-label">Definir Zona Personalizada</label>
+                                                <input type="text" class="form-control mb-2" id="nombreZonaPersonalizada" placeholder="Nombre de la zona">
+                                                <textarea class="form-control mb-2" id="descripcionZonaPersonalizada" rows="2" placeholder="Descripción de la zona"></textarea>
+                                                <button type="button" class="btn btn-sm btn-outline-primary w-100" onclick="agregarZonaPersonalizada()">
+                                                    <i class="material-icons">add</i>
+                                                    Agregar Zona
+                                                </button>
+                                            </div>
+                                            <div id="zonasPersonalizadas"></div>
+                                        </div>
+
+                                        <div class="mt-3">
+                                            <button type="button" class="btn btn-primary w-100" onclick="cargarEmpleadosPorZona()" id="btnCargarZona" disabled>
+                                                <i class="material-icons">group</i>
+                                                Cargar Empleados por Zona
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Panel de Empleados por Zona -->
+                            <div class="col-md-8">
+                                <div class="card">
+                                    <div class="card-header d-flex justify-content-between align-items-center">
+                                        <h6><i class="material-icons">people</i> Empleados por Zona</h6>
+                                        <small class="text-muted" id="totalEmpleadosZona">0 empleados seleccionados</small>
+                                    </div>
+                                    <div class="card-body">
+                                        <div id="empleadosZonaContainer">
+                                            <div class="alert alert-secondary text-center">
+                                                <i class="material-icons fs-1 text-muted">location_off</i>
+                                                <h6 class="mt-2">Selecciona una zonificación</h6>
+                                                <p class="text-muted">Elige el tipo de zonificación y las zonas específicas para ver los empleados correspondientes.</p>
+                                            </div>
+                                        </div>
+
+                                        <!-- Formulario de Pedido por Zona -->
+                                        <div id="formularioZona" style="display: none;">
+                                            <hr>
+                                            <h6><i class="material-icons">inventory</i> Configuración del Pedido</h6>
+                                            <form id="pedidoZonaForm">
+                                                <div class="row">
+                                                    <div class="col-md-6">
+                                                        <div class="form-group">
+                                                            <label class="form-label">Tipo de Prenda</label>
+                                                            <select class="form-control form-select" name="tipo_prenda" required>
+                                                                <option value="">Seleccionar prenda</option>
+                                                                <option value="Camiseta">Camiseta</option>
+                                                                <option value="Pantalón">Pantalón</option>
+                                                                <option value="Zapatos">Zapatos</option>
+                                                                <option value="Chaleco">Chaleco</option>
+                                                                <option value="Gorra">Gorra</option>
+                                                                <option value="Guantes">Guantes</option>
+                                                            </select>
+                                                        </div>
+                                                    </div>
+                                                    <div class="col-md-6">
+                                                        <div class="form-group">
+                                                            <label class="form-label">Talla General</label>
+                                                            <select class="form-control form-select" name="talla_general">
+                                                                <option value="">Tallas individuales</option>
+                                                                <option value="XS">XS para toda la zona</option>
+                                                                <option value="S">S para toda la zona</option>
+                                                                <option value="M">M para toda la zona</option>
+                                                                <option value="L">L para toda la zona</option>
+                                                                <option value="XL">XL para toda la zona</option>
+                                                                <option value="XXL">XXL para toda la zona</option>
+                                                                <option value="XXXL">XXXL para toda la zona</option>
+                                                            </select>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <div class="row">
+                                                    <div class="col-md-4">
+                                                        <div class="form-group">
+                                                            <label class="form-label">Cantidad por Empleado</label>
+                                                            <input type="number" class="form-control" name="cantidad" min="1" value="1" required>
+                                                        </div>
+                                                    </div>
+                                                    <div class="col-md-4">
+                                                        <div class="form-group">
+                                                            <label class="form-label">Fecha de Entrega</label>
+                                                            <input type="date" class="form-control" name="fecha_entrega" required>
+                                                        </div>
+                                                    </div>
+                                                    <div class="col-md-4">
+                                                        <div class="form-group">
+                                                            <label class="form-label">Prioridad de Entrega</label>
+                                                            <select class="form-control form-select" name="prioridad">
+                                                                <option value="normal">Normal</option>
+                                                                <option value="alta">Alta</option>
+                                                                <option value="urgente">Urgente</option>
+                                                            </select>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <div class="form-group">
+                                                    <label class="form-label">Observaciones</label>
+                                                    <textarea class="form-control" name="observaciones" rows="2" placeholder="Observaciones específicas para esta zona"></textarea>
+                                                </div>
+                                                <div class="text-center mt-3">
+                                                    <button type="button" class="btn btn-info me-2" onclick="previsualizarPedidoZona()">
+                                                        <i class="material-icons">preview</i>
+                                                        Vista Previa
+                                                    </button>
+                                                    <button type="button" class="btn btn-success" onclick="procesarPedidoZona()">
+                                                        <i class="material-icons">check_circle</i>
+                                                        Procesar Pedido por Zona
+                                                    </button>
+                                                </div>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TAB: Pedidos Segmentados (Avanzado) -->
+                    <div class="tab-pane fade" id="segmentado" role="tabpanel">
+                        <div class="alert alert-info">
+                            <h5><i class="material-icons">info</i> Configuración Avanzada de Pedidos</h5>
+                            <p>Esta sección permite crear pedidos con configuraciones específicas por grupos de empleados.</p>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-4">
+                                <div class="card">
+                                    <div class="card-header">
+                                        <h6><i class="material-icons">filter_list</i> Criterios de Segmentación</h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="form-group">
+                                            <label class="form-label">Tipo de Segmentación</label>
+                                            <select class="form-control form-select" id="tipoSegmentacionAvanzado" onchange="updateSegmentacionAvanzado()">
+                                                <option value="">Seleccionar criterio</option>
+                                                <option value="area">Por Área de Trabajo</option>
+                                                <option value="cargo">Por Cargo</option>
+                                                <option value="estado">Por Estado Laboral</option>
+                                                <option value="fecha_ingreso">Por Fecha de Ingreso</option>
+                                                <option value="custom">Personalizado</option>
+                                            </select>
+                                        </div>
+                                        
+                                        <!-- Opciones dinámicas según segmentación -->
+                                        <div id="opcionesSegmentacionAvanzado" style="display: none;">
+                                            <div class="form-group">
+                                                <label class="form-label">Seleccionar Valores</label>
+                                                <div id="valoresSegmentacionAvanzado"></div>
+                                            </div>
+                                        </div>
+
+                                        <div class="mt-3">
+                                            <button type="button" class="btn btn-primary btn-sm w-100" onclick="aplicarSegmentacionAvanzado()">
+                                                <i class="material-icons">filter_alt</i>
+                                                Aplicar Filtro
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="col-md-8">
+                                <div class="card">
+                                    <div class="card-header">
+                                        <h6><i class="material-icons">inventory</i> Configuración por Segmento</h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <div id="segmentosContainer">
+                                            <div class="alert alert-secondary">
+                                                <i class="material-icons">info</i>
+                                                Selecciona un criterio de segmentación para configurar pedidos específicos por grupo.
+                                                <br><small class="text-muted">Esta funcionalidad permite asignar diferentes prendas, tallas y cantidades a cada grupo.</small>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Resumen del Pedido -->
+                <div class="pedido-preview mt-4" id="pedidoPreview" style="display: none;">
+                    <div class="card">
+                        <div class="card-header bg-success text-white">
+                            <h6 class="mb-0"><i class="material-icons">preview</i> Resumen del Pedido</h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-sm table-hover">
+                                    <thead>
+                                        <tr>
+                                            <th>Empleado</th>
+                                            <th>Área</th>
+                                            <th>Prenda</th>
+                                            <th>Talla</th>
+                                            <th>Cantidad</th>
+                                            <th>Segmento</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="pedidoDetalle">
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div class="row mt-3">
+                                <div class="col-md-6">
+                                    <div class="alert alert-primary">
+                                        <strong>Total Empleados:</strong> <span id="totalEmpleados">0</span><br>
+                                        <strong>Total Prendas:</strong> <span id="totalPrendas">0</span>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="alert alert-info">
+                                        <strong>Fecha de Entrega:</strong> <span id="fechaEntregaResumen">-</span><br>
+                                        <strong>Tipo:</strong> <span id="tipoPedidoResumen">-</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="material-icons">close</i>
+                    Cancelar
+                </button>
+                <button type="button" class="btn btn-info" onclick="previewPedido()">
+                    <i class="material-icons">preview</i>
+                    Vista Previa
+                </button>
+                <button type="button" class="btn btn-success" onclick="procesarPedido()">
+                    <i class="material-icons">check_circle</i>
+                    Procesar Pedido
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+                                                <label class="form-label">Fecha de Entrega</label>
+                                                <input type="date" class="form-control" name="fecha_entrega" required>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label">Observaciones</label>
+                                        <textarea class="form-control" name="observaciones" rows="3" placeholder="Observaciones adicionales del pedido"></textarea>
+                                    </div>
+                                    <div class="pedido-preview" id="pedidoPreview" style="display: none;">
+                                        <h6>Resumen del Pedido</h6>
+                                        <div class="table-responsive">
+                                            <table class="table table-sm">
+                                                <thead>
+                                                    <tr>
+                                                        <th>Empleado</th>
+                                                        <th>Prenda</th>
+                                                        <th>Talla</th>
+                                                        <th>Cantidad</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody id="pedidoDetalle">
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-info" onclick="previewPedido()">
+                    <i class="material-icons">preview</i>
+                    Vista Previa
+                </button>
+                <button type="button" class="btn btn-success" onclick="procesarPedido()">
+                    <i class="material-icons">check</i>
+                    Procesar Pedido
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Asignaciones -->
+<div class="modal fade" id="asignacionesModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="material-icons">assignment</i>
+                    Asignar Dotación a Empleado
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="asignacionForm">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label class="form-label">Empleado</label>
+                                <select class="form-control form-select" name="empleado_id" required>
+                                    <option value="">Seleccionar empleado</option>
+                                    {% for empleado in empleados %}
+                                    <option value="{{ empleado.id }}">{{ empleado.nombre }} {{ empleado.apellido }} - {{ empleado.cedula }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label class="form-label">Fecha de Asignación</label>
+                                <input type="date" class="form-control" name="fecha_asignacion" required>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="dotaciones-container">
+                        <h6>Prendas a Asignar</h6>
+                        <div id="prendasAsignar">
+                            <div class="prenda-row">
+                                <div class="row">
+                                    <div class="col-md-4">
+                                        <div class="form-group">
+                                            <label class="form-label">Prenda</label>
+                                            <select class="form-control form-select" name="prendas[0][tipo]" required>
+                                                <option value="">Seleccionar</option>
+                                                <option value="Camiseta">Camiseta</option>
+                                                <option value="Pantalón">Pantalón</option>
+                                                <option value="Zapatos">Zapatos</option>
+                                                <option value="Chaleco">Chaleco</option>
+                                                <option value="Gorra">Gorra</option>
+                                                <option value="Guantes">Guantes</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="form-group">
+                                            <label class="form-label">Talla</label>
+                                            <select class="form-control form-select" name="prendas[0][talla]" required>
+                                                <option value="">Talla</option>
+                                                <option value="XS">XS</option>
+                                                <option value="S">S</option>
+                                                <option value="M">M</option>
+                                                <option value="L">L</option>
+                                                <option value="XL">XL</option>
+                                                <option value="XXL">XXL</option>
+                                                <option value="XXXL">XXXL</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="form-group">
+                                            <label class="form-label">Cantidad</label>
+                                            <input type="number" class="form-control" name="prendas[0][cantidad]" min="1" value="1" required>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-2">
+                                        <div class="form-group">
+                                            <label class="form-label">&nbsp;</label>
+                                            <button type="button" class="btn btn-danger btn-sm w-100" onclick="removePrenda(this)">
+                                                <i class="material-icons">remove</i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <button type="button" class="btn btn-sm btn-secondary" onclick="addPrenda()">
+                            <i class="material-icons">add</i>
+                            Agregar Prenda
+                        </button>
+                    </div>
+                    <div class="form-group mt-3">
+                        <label class="form-label">Observaciones</label>
+                        <textarea class="form-control" name="observaciones" rows="3" placeholder="Observaciones de la asignación"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-success" onclick="procesarAsignacion()">
+                    <i class="material-icons">save</i>
+                    Asignar Dotación
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Configuración del Sistema -->
+<div class="modal fade" id="configuracionModal" tabindex="-1">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="material-icons">settings</i>
+                    Configuración del Sistema
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <!-- Pestañas de Configuración -->
+                <ul class="nav nav-tabs mb-4" id="configTabs" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active" id="zonas-tab" data-bs-toggle="tab" data-bs-target="#zonas" type="button" role="tab">
+                            <i class="material-icons">map</i>
+                            Zonas Económicas
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="estructura-tab" data-bs-toggle="tab" data-bs-target="#estructura" type="button" role="tab">
+                            <i class="material-icons">account_tree</i>
+                            Estructura Org.
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="costos-tab" data-bs-toggle="tab" data-bs-target="#costos" type="button" role="tab">
+                            <i class="material-icons">attach_money</i>
+                            Centros de Costos
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="dotacion-tab" data-bs-toggle="tab" data-bs-target="#dotacion" type="button" role="tab">
+                            <i class="material-icons">checkroom</i>
+                            Dotación
+                        </button>
+                    </li>
+                </ul>
+
+                <div class="tab-content" id="configTabContent">
+                    <!-- TAB: Zonas Económicas -->
+                    <div class="tab-pane fade show active" id="zonas" role="tabpanel">
+                        <div class="row">
+                            <div class="col-md-5">
+                                <div class="card">
+                                    <div class="card-header">
+                                        <h6><i class="material-icons">add_location</i> Agregar Zona Económica</h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <form id="formZonaEconomica">
+                                            <div class="form-group">
+                                                <label class="form-label">Código de Zona</label>
+                                                <input type="text" class="form-control" name="codigo_zona" placeholder="Ej: ZE001" required>
+                                            </div>
+                                            <div class="form-group">
+                                                <label class="form-label">Nombre de la Zona</label>
+                                                <input type="text" class="form-control" name="nombre_zona" placeholder="Ej: Zona Económica Norte" required>
+                                            </div>
+                                            <div class="form-group">
+                                                <label class="form-label">Región</label>
+                                                <select class="form-control form-select" name="region" required>
+                                                    <option value="">Seleccionar región</option>
+                                                    <option value="norte">Norte</option>
+                                                    <option value="centro">Centro</option>
+                                                    <option value="sur">Sur</option>
+                                                    <option value="oriente">Oriente</option>
+                                                    <option value="occidente">Occidente</option>
+                                                </select>
+                                            </div>
+                                            <div class="form-group">
+                                                <label class="form-label">Ciudades Principales</label>
+                                                <textarea class="form-control" name="ciudades" rows="3" placeholder="Ej: Barranquilla, Cartagena, Santa Marta"></textarea>
+                                            </div>
+                                            <div class="form-group">
+                                                <label class="form-label">Responsable de Zona</label>
+                                                <input type="text" class="form-control" name="responsable" placeholder="Nombre del responsable">
+                                            </div>
+                                            <div class="form-group">
+                                                <label class="form-label">Estado</label>
+                                                <select class="form-control form-select" name="estado">
+                                                    <option value="activa">Activa</option>
+                                                    <option value="inactiva">Inactiva</option>
+                                                    <option value="en_desarrollo">En Desarrollo</option>
+                                                </select>
+                                            </div>
+                                            <div class="form-group">
+                                                <label class="form-label">Observaciones</label>
+                                                <textarea class="form-control" name="observaciones" rows="2" placeholder="Observaciones adicionales"></textarea>
+                                            </div>
+                                            <div class="text-center">
+                                                <button type="submit" class="btn btn-primary">
+                                                    <i class="material-icons">save</i>
+                                                    Guardar Zona
+                                                </button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-7">
+                                <div class="card">
+                                    <div class="card-header">
+                                        <h6><i class="material-icons">list</i> Zonas Económicas Registradas</h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="table-responsive">
+                                            <table class="table table-hover" id="tablaZonasEconomicas">
+                                                <thead>
+                                                    <tr>
+                                                        <th>Código</th>
+                                                        <th>Nombre</th>
+                                                        <th>Región</th>
+                                                        <th>Estado</th>
+                                                        <th>Acciones</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    <!-- Se llenará dinámicamente -->
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TAB: Estructura Organizacional -->
+                    <div class="tab-pane fade" id="estructura" role="tabpanel">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="card mb-3">
+                                    <div class="card-header">
+                                        <h6><i class="material-icons">business</i> Áreas de Trabajo</h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <form id="formArea">
+                                            <div class="input-group mb-3">
+                                                <input type="text" class="form-control" name="nombre_area" placeholder="Nombre del área" required>
+                                                <button type="submit" class="btn btn-primary">
+                                                    <i class="material-icons">add</i>
+                                                </button>
+                                            </div>
+                                        </form>
+                                        <div class="table-responsive">
+                                            <table class="table table-sm" id="tablaAreas">
+                                                <thead>
+                                                    <tr>
+                                                        <th>Área</th>
+                                                        <th>Acciones</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    <!-- Se llenará dinámicamente -->
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="card">
+                                    <div class="card-header">
+                                        <h6><i class="material-icons">work</i> Cargos</h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <form id="formCargo">
+                                            <div class="form-group">
+                                                <label class="form-label">Área</label>
+                                                <select class="form-control form-select" name="area_cargo" required>
+                                                    <option value="">Seleccionar área</option>
+                                                    <!-- Se llenará dinámicamente -->
+                                                </select>
+                                            </div>
+                                            <div class="input-group mb-3">
+                                                <input type="text" class="form-control" name="nombre_cargo" placeholder="Nombre del cargo" required>
+                                                <button type="submit" class="btn btn-primary">
+                                                    <i class="material-icons">add</i>
+                                                </button>
+                                            </div>
+                                        </form>
+                                        <div class="table-responsive">
+                                            <table class="table table-sm" id="tablaCargos">
+                                                <thead>
+                                                    <tr>
+                                                        <th>Cargo</th>
+                                                        <th>Área</th>
+                                                        <th>Acciones</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    <!-- Se llenará dinámicamente -->
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="card">
+                                    <div class="card-header">
+                                        <h6><i class="material-icons">location_city</i> Centros de Trabajo</h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <form id="formCentro">
+                                            <div class="form-group">
+                                                <label class="form-label">Código del Centro</label>
+                                                <input type="text" class="form-control" name="codigo_centro" placeholder="Ej: CT001" required>
+                                            </div>
+                                            <div class="form-group">
+                                                <label class="form-label">Nombre del Centro</label>
+                                                <input type="text" class="form-control" name="nombre_centro" placeholder="Ej: Sede Principal" required>
+                                            </div>
+                                            <div class="form-group">
+                                                <label class="form-label">Tipo de Centro</label>
+                                                <select class="form-control form-select" name="tipo_centro" required>
+                                                    <option value="">Seleccionar tipo</option>
+                                                    <option value="oficina">Oficina</option>
+                                                    <option value="planta">Planta de Producción</option>
+                                                    <option value="almacen">Almacén</option>
+                                                    <option value="sucursal">Sucursal</option>
+                                                    <option value="centro_distribucion">Centro de Distribución</option>
+                                                </select>
+                                            </div>
+                                            <div class="form-group">
+                                                <label class="form-label">Zona Económica</label>
+                                                <select class="form-control form-select" name="zona_centro">
+                                                    <option value="">Seleccionar zona</option>
+                                                    <!-- Se llenará dinámicamente -->
+                                                </select>
+                                            </div>
+                                            <div class="form-group">
+                                                <label class="form-label">Dirección</label>
+                                                <textarea class="form-control" name="direccion_centro" rows="2" placeholder="Dirección completa"></textarea>
+                                            </div>
+                                            <div class="text-center">
+                                                <button type="submit" class="btn btn-primary">
+                                                    <i class="material-icons">save</i>
+                                                    Guardar Centro
+                                                </button>
+                                            </div>
+                                        </form>
+                                        <div class="mt-3">
+                                            <div class="table-responsive">
+                                                <table class="table table-sm" id="tablaCentros">
+                                                    <thead>
+                                                        <tr>
+                                                            <th>Código</th>
+                                                            <th>Centro</th>
+                                                            <th>Tipo</th>
+                                                            <th>Acciones</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                        <!-- Se llenará dinámicamente -->
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TAB: Centros de Costos -->
+                    <div class="tab-pane fade" id="costos" role="tabpanel">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="card mb-3">
+                                    <div class="card-header">
+                                        <h6><i class="material-icons">account_balance</i> Unidades de Negocio</h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <form id="formUnidad">
+                                            <div class="form-group">
+                                                <label class="form-label">Código de Unidad</label>
+                                                <input type="text" class="form-control" name="codigo_unidad" placeholder="Ej: UN001" required>
+                                            </div>
+                                            <div class="form-group">
+                                                <label class="form-label">Nombre de Unidad</label>
+                                                <input type="text" class="form-control" name="nombre_unidad" placeholder="Ej: Unidad Comercial" required>
+                                            </div>
+                                            <div class="form-group">
+                                                <label class="form-label">Descripción</label>
+                                                <textarea class="form-control" name="descripcion_unidad" rows="2" placeholder="Descripción de la unidad"></textarea>
+                                            </div>
+                                            <div class="text-center">
+                                                <button type="submit" class="btn btn-primary">
+                                                    <i class="material-icons">save</i>
+                                                    Guardar
+                                                </button>
+                                            </div>
+                                        </form>
+                                        <div class="mt-3">
+                                            <div class="table-responsive">
+                                                <table class="table table-sm" id="tablaUnidades">
+                                                    <thead>
+                                                        <tr>
+                                                            <th>Código</th>
+                                                            <th>Unidad</th>
+                                                            <th>Acciones</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                        <!-- Se llenará dinámicamente -->
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="card">
+                                    <div class="card-header">
+                                        <h6><i class="material-icons">timeline</i> Líneas de Costo</h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <form id="formLinea">
+                                            <div class="form-group">
+                                                <label class="form-label">Código de Línea</label>
+                                                <input type="text" class="form-control" name="codigo_linea" placeholder="Ej: LC001" required>
+                                            </div>
+                                            <div class="form-group">
+                                                <label class="form-label">Nombre de Línea</label>
+                                                <input type="text" class="form-control" name="nombre_linea" placeholder="Ej: Dotación Personal" required>
+                                            </div>
+                                            <div class="form-group">
+                                                <label class="form-label">Unidad de Negocio</label>
+                                                <select class="form-control form-select" name="unidad_linea" required>
+                                                    <option value="">Seleccionar unidad</option>
+                                                    <!-- Se llenará dinámicamente -->
+                                                </select>
+                                            </div>
+                                            <div class="text-center">
+                                                <button type="submit" class="btn btn-primary">
+                                                    <i class="material-icons">save</i>
+                                                    Guardar
+                                                </button>
+                                            </div>
+                                        </form>
+                                        <div class="mt-3">
+                                            <div class="table-responsive">
+                                                <table class="table table-sm" id="tablaLineas">
+                                                    <thead>
+                                                        <tr>
+                                                            <th>Código</th>
+                                                            <th>Línea</th>
+                                                            <th>Unidad</th>
+                                                            <th>Acciones</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                        <!-- Se llenará dinámicamente -->
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="card">
+                                    <div class="card-header">
+                                        <h6><i class="material-icons">account_balance_wallet</i> Centros de Costo</h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <form id="formCentroCosto">
+                                            <div class="form-group">
+                                                <label class="form-label">Código Centro de Costo</label>
+                                                <input type="text" class="form-control" name="codigo_centro_costo" placeholder="Ej: CC001" required>
+                                            </div>
+                                            <div class="form-group">
+                                                <label class="form-label">Nombre Centro de Costo</label>
+                                                <input type="text" class="form-control" name="nombre_centro_costo" placeholder="Ej: Administración General" required>
+                                            </div>
+                                            <div class="form-group">
+                                                <label class="form-label">Línea de Costo</label>
+                                                <select class="form-control form-select" name="linea_centro_costo" required>
+                                                    <option value="">Seleccionar línea</option>
+                                                    <!-- Se llenará dinámicamente -->
+                                                </select>
+                                            </div>
+                                            <div class="form-group">
+                                                <label class="form-label">Centro de Trabajo</label>
+                                                <select class="form-control form-select" name="centro_trabajo_costo">
+                                                    <option value="">Seleccionar centro</option>
+                                                    <!-- Se llenará dinámicamente -->
+                                                </select>
+                                            </div>
+                                            <div class="form-group">
+                                                <label class="form-label">Presupuesto Anual</label>
+                                                <input type="number" class="form-control" name="presupuesto_anual" placeholder="0" min="0" step="0.01">
+                                            </div>
+                                            <div class="form-group">
+                                                <label class="form-label">Responsable</label>
+                                                <input type="text" class="form-control" name="responsable_centro_costo" placeholder="Nombre del responsable">
+                                            </div>
+                                            <div class="text-center">
+                                                <button type="submit" class="btn btn-primary">
+                                                    <i class="material-icons">save</i>
+                                                    Guardar Centro
+                                                </button>
+                                            </div>
+                                        </form>
+                                        <div class="mt-3">
+                                            <div class="table-responsive">
+                                                <table class="table table-sm" id="tablaCentrosCosto">
+                                                    <thead>
+                                                        <tr>
+                                                            <th>Código</th>
+                                                            <th>Centro</th>
+                                                            <th>Presupuesto</th>
+                                                            <th>Acciones</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                        <!-- Se llenará dinámicamente -->
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TAB: Dotación -->
+                    <div class="tab-pane fade" id="dotacion" role="tabpanel">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="card mb-3">
+                                    <div class="card-header">
+                                        <h6><i class="material-icons">category</i> Categorías de Dotación</h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <form id="formCategoria">
+                                            <div class="form-group">
+                                                <label class="form-label">Nombre de Categoría</label>
+                                                <input type="text" class="form-control" name="nombre_categoria" placeholder="Ej: Ropa de Trabajo" required>
+                                            </div>
+                                            <div class="form-group">
+                                                <label class="form-label">Descripción</label>
+                                                <textarea class="form-control" name="descripcion_categoria" rows="2" placeholder="Descripción de la categoría"></textarea>
+                                            </div>
+                                            <div class="text-center">
+                                                <button type="submit" class="btn btn-primary">
+                                                    <i class="material-icons">save</i>
+                                                    Guardar
+                                                </button>
+                                            </div>
+                                        </form>
+                                        <div class="mt-3">
+                                            <div class="table-responsive">
+                                                <table class="table table-sm" id="tablaCategorias">
+                                                    <thead>
+                                                        <tr>
+                                                            <th>Categoría</th>
+                                                            <th>Acciones</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                        <!-- Se llenará dinámicamente -->
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="card">
+                                    <div class="card-header">
+                                        <h6><i class="material-icons">checkroom</i> Elementos de Dotación</h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <form id="formElemento">
+                                            <div class="form-group">
+                                                <label class="form-label">Código del Elemento</label>
+                                                <input type="text" class="form-control" name="codigo_elemento" placeholder="Ej: ED001" required>
+                                            </div>
+                                            <div class="form-group">
+                                                <label class="form-label">Nombre del Elemento</label>
+                                                <input type="text" class="form-control" name="nombre_elemento" placeholder="Ej: Camiseta Polo" required>
+                                            </div>
+                                            <div class="form-group">
+                                                <label class="form-label">Categoría</label>
+                                                <select class="form-control form-select" name="categoria_elemento" required>
+                                                    <option value="">Seleccionar categoría</option>
+                                                    <!-- Se llenará dinámicamente -->
+                                                </select>
+                                            </div>
+                                            <div class="form-group">
+                                                <label class="form-label">Tallas Disponibles</label>
+                                                <div class="row">
+                                                    <div class="col-md-6">
+                                                        <div class="form-check">
+                                                            <input class="form-check-input" type="checkbox" name="tallas[]" value="XS" id="tallaXS">
+                                                            <label class="form-check-label" for="tallaXS">XS</label>
+                                                        </div>
+                                                        <div class="form-check">
+                                                            <input class="form-check-input" type="checkbox" name="tallas[]" value="S" id="tallaS">
+                                                            <label class="form-check-label" for="tallaS">S</label>
+                                                        </div>
+                                                        <div class="form-check">
+                                                            <input class="form-check-input" type="checkbox" name="tallas[]" value="M" id="tallaM">
+                                                            <label class="form-check-label" for="tallaM">M</label>
+                                                        </div>
+                                                        <div class="form-check">
+                                                            <input class="form-check-input" type="checkbox" name="tallas[]" value="L" id="tallaL">
+                                                            <label class="form-check-label" for="tallaL">L</label>
+                                                        </div>
+                                                    </div>
+                                                    <div class="col-md-6">
+                                                        <div class="form-check">
+                                                            <input class="form-check-input" type="checkbox" name="tallas[]" value="XL" id="tallaXL">
+                                                            <label class="form-check-label" for="tallaXL">XL</label>
+                                                        </div>
+                                                        <div class="form-check">
+                                                            <input class="form-check-input" type="checkbox" name="tallas[]" value="XXL" id="tallaXXL">
+                                                            <label class="form-check-label" for="tallaXXL">XXL</label>
+                                                        </div>
+                                                        <div class="form-check">
+                                                            <input class="form-check-input" type="checkbox" name="tallas[]" value="XXXL" id="tallaXXXL">
+                                                            <label class="form-check-label" for="tallaXXXL">XXXL</label>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="form-group">
+                                                <label class="form-label">Costo Unitario</label>
+                                                <input type="number" class="form-control" name="costo_unitario" placeholder="0.00" min="0" step="0.01">
+                                            </div>
+                                            <div class="text-center">
+                                                <button type="submit" class="btn btn-primary">
+                                                    <i class="material-icons">save</i>
+                                                    Guardar Elemento
+                                                </button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="card">
+                                    <div class="card-header">
+                                        <h6><i class="material-icons">list_alt</i> Elementos Registrados</h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="table-responsive">
+                                            <table class="table table-hover" id="tablaElementos">
+                                                <thead>
+                                                    <tr>
+                                                        <th>Código</th>
+                                                        <th>Elemento</th>
+                                                        <th>Categoría</th>
+                                                        <th>Costo</th>
+                                                        <th>Acciones</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    <!-- Se llenará dinámicamente -->
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="material-icons">close</i>
+                    Cerrar
+                </button>
+                <button type="button" class="btn btn-info" onclick="exportarConfiguracion()">
+                    <i class="material-icons">download</i>
+                    Exportar Configuración
+                </button>
+                <button type="button" class="btn btn-success" onclick="guardarConfiguracionCompleta()">
+                    <i class="material-icons">save</i>
+                    Guardar Todo
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Scripts del Dashboard -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+// Variables globales
+let prendaIndex = 1;
+
+// Función para mostrar modales
+function showNuevoEmpleadoModal() {
+    new bootstrap.Modal(document.getElementById('nuevoEmpleadoModal')).show();
+}
+
+function showPedidosModal() {
+    new bootstrap.Modal(document.getElementById('pedidosModal')).show();
+}
+
+function showAsignacionesModal() {
+    new bootstrap.Modal(document.getElementById('asignacionesModal')).show();
+}
+
+function showConfiguracionModal() {
+    new bootstrap.Modal(document.getElementById('configuracionModal')).show();
+}
+
+function showReportesModal() {
+    alert('Funcionalidad de reportes en desarrollo');
+}
+
+// Búsqueda de empleados en pedidos
+document.addEventListener('DOMContentLoaded', function() {
+    const buscarEmpleado = document.getElementById('buscarEmpleadoGlobal');
+    if (buscarEmpleado) {
+        buscarEmpleado.addEventListener('input', function(e) {
+            const searchTerm = e.target.value.toLowerCase();
+            const empleados = document.querySelectorAll('.empleado-item-global');
+            
+            empleados.forEach(emp => {
+                const text = emp.textContent.toLowerCase();
+                emp.style.display = text.includes(searchTerm) ? 'block' : 'none';
+            });
+        });
+    }
+
+    // Manejar cambio de tipo de selección
+    document.querySelectorAll('input[name="tipoSeleccion"]').forEach(radio => {
+        radio.addEventListener('change', function() {
+            cambiarTipoSeleccion(this.value);
+        });
+    });
+
+    // Manejar seleccionar todos (manual)
+    const selectAllGlobal = document.getElementById('selectAllGlobal');
+    if (selectAllGlobal) {
+        selectAllGlobal.addEventListener('change', function() {
+            const checkboxes = document.querySelectorAll('.empleado-checkbox-global:not([style*="display: none"])');
+            checkboxes.forEach(cb => {
+                cb.checked = this.checked;
+            });
+            actualizarContador();
+        });
+    }
+
+    // Manejar seleccionar todos (criterios)
+    const selectAllCriterios = document.getElementById('selectAllCriterios');
+    if (selectAllCriterios) {
+        selectAllCriterios.addEventListener('change', function() {
+            const checkboxes = document.querySelectorAll('#opcionesCriterios input[type="checkbox"]');
+            checkboxes.forEach(cb => {
+                cb.checked = this.checked;
+            });
+            aplicarFiltroCriterios();
+        });
+    }
+
+    // Manejar cambios en checkboxes individuales
+    document.addEventListener('change', function(e) {
+        if (e.target.classList.contains('empleado-checkbox-global')) {
+            actualizarContador();
+        }
+    });
+});
+
+// Función para cambiar el tipo de selección
+function cambiarTipoSeleccion(tipo) {
+    const seccionManual = document.getElementById('seccionManual');
+    const seccionCriterios = document.getElementById('seccionCriterios');
+    const tituloSeleccion = document.getElementById('tituloSeleccion');
+    
+    // Limpiar selecciones anteriores
+    document.querySelectorAll('.empleado-checkbox-global').forEach(cb => cb.checked = false);
+    document.getElementById('selectAllGlobal').checked = false;
+    document.getElementById('selectAllCriterios').checked = false;
+    
+    switch(tipo) {
+        case 'manual':
+            seccionManual.style.display = 'block';
+            seccionCriterios.style.display = 'none';
+            tituloSeleccion.textContent = 'Selección Manual';
+            mostrarTodosEmpleados();
+            break;
+        case 'area':
+            seccionManual.style.display = 'none';
+            seccionCriterios.style.display = 'block';
+            tituloSeleccion.textContent = 'Selección por Área';
+            cargarOpcionesCriterios('area');
+            break;
+        case 'cargo':
+            seccionManual.style.display = 'none';
+            seccionCriterios.style.display = 'block';
+            tituloSeleccion.textContent = 'Selección por Cargo';
+            cargarOpcionesCriterios('cargo');
+            break;
+        case 'estado':
+            seccionManual.style.display = 'none';
+            seccionCriterios.style.display = 'block';
+            tituloSeleccion.textContent = 'Selección por Estado';
+            cargarOpcionesCriterios('estado');
+            break;
+        case 'fecha':
+            seccionManual.style.display = 'none';
+            seccionCriterios.style.display = 'block';
+            tituloSeleccion.textContent = 'Selección por Fecha';
+            cargarOpcionesCriterios('fecha_ingreso');
+            break;
+    }
+    actualizarContador();
+}
+
+// Función para cargar opciones de criterios
+function cargarOpcionesCriterios(criterio) {
+    const container = document.getElementById('opcionesCriterios');
+    const empleados = document.querySelectorAll('.empleado-item-global');
+    const valores = new Set();
+    
+    empleados.forEach(emp => {
+        let valor = emp.dataset[criterio] || 'Sin definir';
+        if (criterio === 'fecha_ingreso' && valor && valor !== 'Sin definir') {
+            // Agrupar por año para fechas
+            valor = new Date(valor).getFullYear();
+        }
+        valores.add(valor);
+    });
+    
+    container.innerHTML = '';
+    Array.from(valores).sort().forEach(valor => {
+        const div = document.createElement('div');
+        div.className = 'form-check';
+        div.innerHTML = `
+            <input class="form-check-input criterio-checkbox" type="checkbox" value="${valor}" id="criterio_${valor.toString().replace(/\s+/g, '_')}" onchange="aplicarFiltroCriterios()">
+            <label class="form-check-label" for="criterio_${valor.toString().replace(/\s+/g, '_')}">
+                ${valor} (${contarEmpleadosPorCriterio(criterio, valor)})
+            </label>
+        `;
+        container.appendChild(div);
+    });
+}
+
+// Función para contar empleados por criterio
+function contarEmpleadosPorCriterio(criterio, valor) {
+    const empleados = document.querySelectorAll('.empleado-item-global');
+    let count = 0;
+    
+    empleados.forEach(emp => {
+        let empValor = emp.dataset[criterio] || 'Sin definir';
+        if (criterio === 'fecha_ingreso' && empValor && empValor !== 'Sin definir') {
+            empValor = new Date(empValor).getFullYear();
+        }
+        if (empValor.toString() === valor.toString()) {
+            count++;
+        }
+    });
+    
+    return count;
+}
+
+// Función para aplicar filtro por criterios
+function aplicarFiltroCriterios() {
+    const criteriosSeleccionados = Array.from(document.querySelectorAll('.criterio-checkbox:checked')).map(cb => cb.value);
+    const tipoSeleccion = document.querySelector('input[name="tipoSeleccion"]:checked').value;
+    const empleados = document.querySelectorAll('.empleado-item-global');
+    
+    empleados.forEach(emp => {
+        const checkbox = emp.querySelector('.empleado-checkbox-global');
+        let empValor = emp.dataset[tipoSeleccion] || 'Sin definir';
+        
+        if (tipoSeleccion === 'fecha' && empValor && empValor !== 'Sin definir') {
+            empValor = new Date(empValor).getFullYear().toString();
+        }
+        
+        if (criteriosSeleccionados.length === 0) {
+            checkbox.checked = false;
+        } else {
+            checkbox.checked = criteriosSeleccionados.includes(empValor.toString());
+        }
+    });
+    
+    actualizarContador();
+}
+
+// Función para mostrar todos los empleados
+function mostrarTodosEmpleados() {
+    const empleados = document.querySelectorAll('.empleado-item-global');
+    empleados.forEach(emp => {
+        emp.style.display = 'block';
+    });
+}
+
+// Función para actualizar contador
+function actualizarContador() {
+    const seleccionados = document.querySelectorAll('.empleado-checkbox-global:checked').length;
+    document.getElementById('contadorSeleccionados').textContent = seleccionados;
+}
+
+// Preview del pedido
+function previewPedido() {
+    const form = document.getElementById('pedidoGlobalForm');
+    const formData = new FormData(form);
+    const selectedEmpleados = document.querySelectorAll('.empleado-checkbox-global:checked');
+    
+    if (selectedEmpleados.length === 0) {
+        alert('Debe seleccionar al menos un empleado');
+        return;
+    }
+    
+    if (!formData.get('tipo_prenda')) {
+        alert('Debe seleccionar el tipo de prenda');
+        return;
+    }
+    
+    const preview = document.getElementById('pedidoPreview');
+    const detalle = document.getElementById('pedidoDetalle');
+    const tipoSeleccion = document.querySelector('input[name="tipoSeleccion"]:checked').value;
+    
+    detalle.innerHTML = '';
+    
+    selectedEmpleados.forEach(checkbox => {
+        const empleadoItem = checkbox.closest('.empleado-item-global');
+        const label = checkbox.nextElementSibling;
+        const empleadoInfo = label.innerHTML.split('<br>');
+        const nombre = empleadoInfo[0].replace('<strong>', '').replace('</strong>', '');
+        const detalles = empleadoInfo[1] ? empleadoInfo[1].replace('<small>', '').replace('</small>', '') : '';
+        
+        // Determinar el segmento según el tipo de selección
+        let segmento = 'Manual';
+        switch(tipoSeleccion) {
+            case 'area':
+                segmento = empleadoItem.dataset.area || 'Sin área';
+                break;
+            case 'cargo':
+                segmento = empleadoItem.dataset.cargo || 'Sin cargo';
+                break;
+            case 'estado':
+                segmento = empleadoItem.dataset.estado || 'Sin estado';
+                break;
+            case 'fecha':
+                segmento = empleadoItem.dataset.fecha ? new Date(empleadoItem.dataset.fecha).getFullYear() : 'Sin fecha';
+                break;
+        }
+        
+        const row = `
+            <tr>
+                <td>${nombre}</td>
+                <td>${empleadoItem.dataset.area || 'Sin área'}</td>
+                <td>${formData.get('tipo_prenda')}</td>
+                <td>${formData.get('talla_uniforme') || 'Individual'}</td>
+                <td>${formData.get('cantidad')}</td>
+                <td><span class="badge bg-info">${segmento}</span></td>
+            </tr>
+        `;
+        detalle.innerHTML += row;
+    });
+    
+    // Actualizar totales
+    document.getElementById('totalEmpleados').textContent = selectedEmpleados.length;
+    document.getElementById('totalPrendas').textContent = selectedEmpleados.length * parseInt(formData.get('cantidad'));
+    document.getElementById('fechaEntregaResumen').textContent = formData.get('fecha_entrega') || 'No especificada';
+    document.getElementById('tipoPedidoResumen').textContent = document.querySelector(`label[for="${document.querySelector('input[name="tipoSeleccion"]:checked').id}"]`).textContent.trim();
+    
+    preview.style.display = 'block';
+    preview.scrollIntoView({ behavior: 'smooth' });
+}
+
+// Procesar pedido
+function procesarPedido() {
+    const selectedEmpleados = document.querySelectorAll('.empleado-checkbox-global:checked');
+    const form = document.getElementById('pedidoGlobalForm');
+    const formData = new FormData(form);
+    const tipoSeleccion = document.querySelector('input[name="tipoSeleccion"]:checked').value;
+    
+    if (selectedEmpleados.length === 0) {
+        alert('Debe seleccionar al menos un empleado');
+        return;
+    }
+    
+    if (!formData.get('tipo_prenda')) {
+        alert('Debe completar los datos de la prenda');
+        return;
+    }
+
+    // Crear objeto con los datos del pedido
+    const pedidoData = {
+        tipo_seleccion: tipoSeleccion,
+        empleados: Array.from(selectedEmpleados).map(cb => cb.value),
+        tipo_prenda: formData.get('tipo_prenda'),
+        talla_uniforme: formData.get('talla_uniforme'),
+        cantidad: formData.get('cantidad'),
+        fecha_entrega: formData.get('fecha_entrega'),
+        observaciones: formData.get('observaciones')
+    };
+
+    console.log('Datos del pedido:', pedidoData);
+    
+    alert(`Pedido procesado exitosamente!\n\nTipo: ${document.querySelector(`label[for="${document.querySelector('input[name="tipoSeleccion"]:checked').id}"]`).textContent.trim()}\nEmpleados: ${selectedEmpleados.length}\nPrenda: ${formData.get('tipo_prenda')}\nTotal prendas: ${selectedEmpleados.length * parseInt(formData.get('cantidad'))}`);
+    
+    // Limpiar formulario
+    bootstrap.Modal.getInstance(document.getElementById('pedidosModal')).hide();
+    form.reset();
+    selectedEmpleados.forEach(cb => cb.checked = false);
+    document.getElementById('selectAllGlobal').checked = false;
+    document.getElementById('selectAllCriterios').checked = false;
+    document.getElementById('pedidoPreview').style.display = 'none';
+    document.getElementById('seleccionManual').checked = true;
+    cambiarTipoSeleccion('manual');
+    actualizarContador();
+}
+
+// Gestión de prendas en asignaciones
+function addPrenda() {
+    const container = document.getElementById('prendasAsignar');
+    const newRow = document.createElement('div');
+    newRow.className = 'prenda-row';
+    newRow.innerHTML = `
+        <div class="row">
+            <div class="col-md-4">
+                <div class="form-group">
+                    <select class="form-control form-select" name="prendas[${prendaIndex}][tipo]" required>
+                        <option value="">Seleccionar</option>
+                        <option value="Camiseta">Camiseta</option>
+                        <option value="Pantalón">Pantalón</option>
+                        <option value="Zapatos">Zapatos</option>
+                        <option value="Chaleco">Chaleco</option>
+                        <option value="Gorra">Gorra</option>
+                        <option value="Guantes">Guantes</option>
+                    </select>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="form-group">
+                    <select class="form-control form-select" name="prendas[${prendaIndex}][talla]" required>
+                        <option value="">Talla</option>
+                        <option value="XS">XS</option>
+                        <option value="S">S</option>
+                        <option value="M">M</option>
+                        <option value="L">L</option>
+                        <option value="XL">XL</option>
+                        <option value="XXL">XXL</option>
+                        <option value="XXXL">XXXL</option>
+                    </select>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="form-group">
+                    <input type="number" class="form-control" name="prendas[${prendaIndex}][cantidad]" min="1" value="1" required>
+                </div>
+            </div>
+            <div class="col-md-2">
+                <div class="form-group">
+                    <button type="button" class="btn btn-danger btn-sm w-100" onclick="removePrenda(this)">
+                        <i class="material-icons">remove</i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    `;
+    container.appendChild(newRow);
+    prendaIndex++;
+}
+
+function removePrenda(button) {
+    const row = button.closest('.prenda-row');
+    if (document.querySelectorAll('.prenda-row').length > 1) {
+        row.remove();
+    } else {
+        alert('Debe mantener al menos una prenda');
+    }
+}
+
+// Procesar asignación
+function procesarAsignacion() {
+    const form = document.getElementById('asignacionForm');
+    const formData = new FormData(form);
+    
+    if (!formData.get('empleado_id')) {
+        alert('Debe seleccionar un empleado');
+        return;
+    }
+    
+    alert('Dotación asignada exitosamente');
+    
+    bootstrap.Modal.getInstance(document.getElementById('asignacionesModal')).hide();
+    form.reset();
+}
+
+// Inicializar gráficos cuando el documento esté listo
+document.addEventListener('DOMContentLoaded', function() {
+    // Establecer fecha actual
+    const fechaInput = document.querySelector('[name="fecha_asignacion"]');
+    if (fechaInput) {
+        const today = new Date().toISOString().split('T')[0];
+        fechaInput.value = today;
+    }
+    
+    // Gráfico de áreas
+    const areaCtx = document.getElementById('areaChart');
+    if (areaCtx) {
+        new Chart(areaCtx.getContext('2d'), {
+            type: 'bar',
+            data: {
+                labels: ['Administración', 'Producción', 'Almacén', 'Ventas', 'Mantenimiento'],
+                datasets: [{
+                    label: 'Empleados por Área',
+                    data: [12, 19, 3, 5, 2],
+                    backgroundColor: [
+                        '#f44336',
+                        '#4caf50',
+                        '#2196f3',
+                        '#ff9800',
+                        '#9c27b0'
+                    ]
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                }
+            }
+        });
+    }
+    
+    // Gráfico de dotación
+    const dotacionCtx = document.getElementById('dotacionChart');
+    if (dotacionCtx) {
+        new Chart(dotacionCtx.getContext('2d'), {
+            type: 'doughnut',
+            data: {
+                labels: ['Con Dotación', 'Pendiente'],
+                datasets: [{
+                    data: [{{ empleados|selectattr('dotaciones')|list|length }}, {{ empleados|length - empleados|selectattr('dotaciones')|list|length }}],
+                    backgroundColor: ['#4caf50', '#ff9800']
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false
+            }
+        });
+    }
+});
+
+// Funciones adicionales
+function verEmpleado(id) {
+    alert('Ver detalles del empleado ID: ' + id);
+}
+
+function asignarDotacion(id) {
+    document.querySelector('[name="empleado_id"]').value = id;
+    showAsignacionesModal();
+}
+
+function showTodosEmpleados() {
+    alert('Mostrar todos los empleados - funcionalidad en desarrollo');
+}
+
+// Funciones para Segmentación Avanzada (Pestaña 2)
+function updateSegmentacionAvanzado() {
+    const tipo = document.getElementById('tipoSegmentacionAvanzado').value;
+    const opciones = document.getElementById('opcionesSegmentacionAvanzado');
+    const valores = document.getElementById('valoresSegmentacionAvanzado');
+    
+    if (!tipo) {
+        opciones.style.display = 'none';
+        return;
+    }
+    
+    opciones.style.display = 'block';
+    valores.innerHTML = '';
+    
+    // Obtener valores únicos según el criterio seleccionado
+    const empleados = document.querySelectorAll('.empleado-item-global');
+    const valoresUnicos = new Set();
+    
+    empleados.forEach(emp => {
+        let valor = emp.dataset[tipo] || 'Sin definir';
+        if (tipo === 'fecha_ingreso' && valor && valor !== 'Sin definir') {
+            valor = new Date(valor).getFullYear();
+        }
+        valoresUnicos.add(valor);
+    });
+    
+    Array.from(valoresUnicos).sort().forEach(valor => {
+        const div = document.createElement('div');
+        div.className = 'form-check';
+        div.innerHTML = `
+            <input class="form-check-input" type="checkbox" value="${valor}" id="avanzado_${valor.toString().replace(/\s+/g, '_')}">
+            <label class="form-check-label" for="avanzado_${valor.toString().replace(/\s+/g, '_')}">
+                ${valor} (${contarEmpleadosPorCriterio(tipo, valor)} empleados)
+            </label>
+        `;
+        valores.appendChild(div);
+    });
+}
+
+function aplicarSegmentacionAvanzado() {
+    const tipo = document.getElementById('tipoSegmentacionAvanzado').value;
+    const valoresSeleccionados = Array.from(document.querySelectorAll('#valoresSegmentacionAvanzado input:checked')).map(cb => cb.value);
+    const container = document.getElementById('segmentosContainer');
+    
+    if (!tipo || valoresSeleccionados.length === 0) {
+        container.innerHTML = `
+            <div class="alert alert-warning">
+                <i class="material-icons">warning</i>
+                Debe seleccionar un criterio y al menos un valor para crear los segmentos.
+            </div>
+        `;
+        return;
+    }
+    
+    container.innerHTML = '';
+    
+    valoresSeleccionados.forEach(valor => {
+        const empleadosDelSegmento = obtenerEmpleadosPorCriterio(tipo, valor);
+        
+        const segmentoCard = document.createElement('div');
+        segmentoCard.className = 'card mb-3';
+        segmentoCard.innerHTML = `
+            <div class="card-header">
+                <h6 class="mb-0">
+                    <i class="material-icons">group</i>
+                    Segmento: ${valor} (${empleadosDelSegmento.length} empleados)
+                </h6>
+            </div>
+            <div class="card-body">
+                <form class="segmento-form" data-segmento="${valor}">
+                    <div class="row">
+                        <div class="col-md-3">
+                            <div class="form-group">
+                                <label class="form-label">Prenda</label>
+                                <select class="form-control form-select" name="tipo_prenda" required>
+                                    <option value="">Seleccionar</option>
+                                    <option value="Camiseta">Camiseta</option>
+                                    <option value="Pantalón">Pantalón</option>
+                                    <option value="Zapatos">Zapatos</option>
+                                    <option value="Chaleco">Chaleco</option>
+                                    <option value="Gorra">Gorra</option>
+                                    <option value="Guantes">Guantes</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="form-group">
+                                <label class="form-label">Talla</label>
+                                <select class="form-control form-select" name="talla">
+                                    <option value="">Individual</option>
+                                    <option value="XS">XS para todos</option>
+                                    <option value="S">S para todos</option>
+                                    <option value="M">M para todos</option>
+                                    <option value="L">L para todos</option>
+                                    <option value="XL">XL para todos</option>
+                                    <option value="XXL">XXL para todos</option>
+                                    <option value="XXXL">XXXL para todos</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-2">
+                            <div class="form-group">
+                                <label class="form-label">Cantidad</label>
+                                <input type="number" class="form-control" name="cantidad" min="1" value="1" required>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="form-group">
+                                <label class="form-label">Fecha Entrega</label>
+                                <input type="date" class="form-control" name="fecha_entrega" required>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Observaciones</label>
+                        <textarea class="form-control" name="observaciones" rows="2" placeholder="Observaciones específicas para este segmento"></textarea>
+                    </div>
+                </form>
+                <div class="mt-2">
+                    <small class="text-muted">
+                        <strong>Empleados:</strong> ${empleadosDelSegmento.map(emp => emp.nombre).join(', ')}
+                    </small>
+                </div>
+            </div>
+        `;
+        
+        container.appendChild(segmentoCard);
+    });
+    
+    // Agregar botón para procesar pedidos segmentados
+    const procesarBtn = document.createElement('div');
+    procesarBtn.className = 'text-center mt-3';
+    procesarBtn.innerHTML = `
+        <button type="button" class="btn btn-success btn-lg" onclick="procesarPedidosSegmentados()">
+            <i class="material-icons">check_circle</i>
+            Procesar Pedidos Segmentados
+        </button>
+    `;
+    container.appendChild(procesarBtn);
+}
+
+function obtenerEmpleadosPorCriterio(criterio, valor) {
+    const empleados = document.querySelectorAll('.empleado-item-global');
+    const resultado = [];
+    
+    empleados.forEach(emp => {
+        let empValor = emp.dataset[criterio] || 'Sin definir';
+        if (criterio === 'fecha_ingreso' && empValor && empValor !== 'Sin definir') {
+            empValor = new Date(empValor).getFullYear().toString();
+        }
+        
+        if (empValor.toString() === valor.toString()) {
+            const label = emp.querySelector('label');
+            const nombre = label.innerHTML.split('<br>')[0].replace('<strong>', '').replace('</strong>', '');
+            resultado.push({
+                id: emp.querySelector('input').value,
+                nombre: nombre
+            });
+        }
+    });
+    
+    return resultado;
+}
+
+function procesarPedidosSegmentados() {
+    const segmentoForms = document.querySelectorAll('.segmento-form');
+    const pedidosData = [];
+    
+    let formValido = true;
+    
+    segmentoForms.forEach(form => {
+        const formData = new FormData(form);
+        const segmento = form.dataset.segmento;
+        
+        if (!formData.get('tipo_prenda') || !formData.get('fecha_entrega')) {
+            formValido = false;
+            return;
+        }
+        
+        pedidosData.push({
+            segmento: segmento,
+            tipo_prenda: formData.get('tipo_prenda'),
+            talla: formData.get('talla'),
+            cantidad: formData.get('cantidad'),
+            fecha_entrega: formData.get('fecha_entrega'),
+            observaciones: formData.get('observaciones'),
+            empleados: obtenerEmpleadosPorCriterio(document.getElementById('tipoSegmentacionAvanzado').value, segmento)
+        });
+    });
+    
+    if (!formValido) {
+        alert('Debe completar todos los campos obligatorios en cada segmento');
+        return;
+    }
+    
+    console.log('Pedidos segmentados:', pedidosData);
+    
+    const totalEmpleados = pedidosData.reduce((sum, pedido) => sum + pedido.empleados.length, 0);
+    const totalPrendas = pedidosData.reduce((sum, pedido) => sum + (pedido.empleados.length * parseInt(pedido.cantidad)), 0);
+    
+    alert(`Pedidos segmentados procesados exitosamente!\n\nSegmentos: ${pedidosData.length}\nTotal empleados: ${totalEmpleados}\nTotal prendas: ${totalPrendas}`);
+    
+    // Limpiar formulario
+    bootstrap.Modal.getInstance(document.getElementById('pedidosModal')).hide();
+    document.getElementById('tipoSegmentacionAvanzado').value = '';
+    document.getElementById('opcionesSegmentacionAvanzado').style.display = 'none';
+    document.getElementById('segmentosContainer').innerHTML = `
+        <div class="alert alert-secondary">
+            <i class="material-icons">info</i>
+            Selecciona un criterio de segmentación para configurar pedidos específicos por grupo.
+            <br><small class="text-muted">Esta funcionalidad permite asignar diferentes prendas, tallas y cantidades a cada grupo.</small>
+        </div>
+    `;
+}
+
+// Funciones para Pedidos por Zona
+let empleadosPorZona = {};
+let zonasPersonalizadasCount = 0;
+
+function actualizarTipoZona() {
+    const tipo = document.getElementById('tipoZonificacion').value;
+    const btnCargar = document.getElementById('btnCargarZona');
+    
+    // Ocultar todas las configuraciones
+    document.getElementById('configGeografica').style.display = 'none';
+    document.getElementById('configCentros').style.display = 'none';
+    document.getElementById('configRutas').style.display = 'none';
+    document.getElementById('configPersonalizada').style.display = 'none';
+    
+    // Limpiar selecciones anteriores
+    document.querySelectorAll('.zona-checkbox').forEach(cb => cb.checked = false);
+    
+    // Mostrar configuración correspondiente
+    switch(tipo) {
+        case 'geografica':
+            document.getElementById('configGeografica').style.display = 'block';
+            break;
+        case 'centros':
+            document.getElementById('configCentros').style.display = 'block';
+            break;
+        case 'rutas':
+            document.getElementById('configRutas').style.display = 'block';
+            break;
+        case 'personalizada':
+            document.getElementById('configPersonalizada').style.display = 'block';
+            break;
+    }
+    
+    btnCargar.disabled = !tipo;
+    
+    // Limpiar empleados mostrados
+    document.getElementById('empleadosZonaContainer').innerHTML = `
+        <div class="alert alert-secondary text-center">
+            <i class="material-icons fs-1 text-muted">location_off</i>
+            <h6 class="mt-2">Selecciona las zonas específicas</h6>
+            <p class="text-muted">Marca las casillas de las zonas que deseas incluir en el pedido.</p>
+        </div>
+    `;
+    
+    // Agregar listener para cambios en checkboxes
+    document.querySelectorAll('.zona-checkbox').forEach(cb => {
+        cb.addEventListener('change', function() {
+            const haySeleccion = document.querySelectorAll('.zona-checkbox:checked').length > 0;
+            btnCargar.disabled = !haySeleccion;
+        });
+    });
+}
+
+function agregarZonaPersonalizada() {
+    const nombre = document.getElementById('nombreZonaPersonalizada').value.trim();
+    const descripcion = document.getElementById('descripcionZonaPersonalizada').value.trim();
+    
+    if (!nombre) {
+        alert('Debe ingresar un nombre para la zona');
+        return;
+    }
+    
+    const container = document.getElementById('zonasPersonalizadas');
+    const zonaId = `zonaPersonalizada${zonasPersonalizadasCount}`;
+    
+    const div = document.createElement('div');
+    div.className = 'form-check mb-2';
+    div.innerHTML = `
+        <input class="form-check-input zona-checkbox" type="checkbox" value="${nombre.toLowerCase().replace(/\s+/g, '_')}" id="${zonaId}">
+        <label class="form-check-label" for="${zonaId}">
+            <strong>${nombre}</strong><br>
+            <small class="text-muted">${descripcion || 'Zona personalizada'}</small>
+        </label>
+        <button type="button" class="btn btn-sm btn-outline-danger ms-2" onclick="eliminarZonaPersonalizada(this)">
+            <i class="material-icons">delete</i>
+        </button>
+    `;
+    
+    container.appendChild(div);
+    
+    // Limpiar inputs
+    document.getElementById('nombreZonaPersonalizada').value = '';
+    document.getElementById('descripcionZonaPersonalizada').value = '';
+    
+    // Agregar listener
+    const checkbox = div.querySelector('.zona-checkbox');
+    checkbox.addEventListener('change', function() {
+        const haySeleccion = document.querySelectorAll('.zona-checkbox:checked').length > 0;
+        document.getElementById('btnCargarZona').disabled = !haySeleccion;
+    });
+    
+    zonasPersonalizadasCount++;
+}
+
+function eliminarZonaPersonalizada(button) {
+    const div = button.closest('.form-check');
+    div.remove();
+    
+    // Verificar si aún hay selecciones
+    const haySeleccion = document.querySelectorAll('.zona-checkbox:checked').length > 0;
+    document.getElementById('btnCargarZona').disabled = !haySeleccion;
+}
+
+function cargarEmpleadosPorZona() {
+    const zonasSeleccionadas = Array.from(document.querySelectorAll('.zona-checkbox:checked'));
+    const tipoZonificacion = document.getElementById('tipoZonificacion').value;
+    
+    if (zonasSeleccionadas.length === 0) {
+        alert('Debe seleccionar al menos una zona');
+        return;
+    }
+    
+    const container = document.getElementById('empleadosZonaContainer');
+    const empleados = document.querySelectorAll('.empleado-item-global');
+    
+    empleadosPorZona = {};
+    let totalEmpleados = 0;
+    
+    container.innerHTML = '';
+    
+    zonasSeleccionadas.forEach(zonaCheckbox => {
+        const zonaValue = zonaCheckbox.value;
+        const zonaLabel = zonaCheckbox.nextElementSibling.querySelector('strong').textContent;
+        
+        // Simular asignación de empleados a zonas (en un caso real, esto vendría de la base de datos)
+        const empleadosZona = asignarEmpleadosAZona(empleados, zonaValue, tipoZonificacion);
+        
+        if (empleadosZona.length > 0) {
+            empleadosPorZona[zonaValue] = empleadosZona;
+            totalEmpleados += empleadosZona.length;
+            
+            const zonaCard = document.createElement('div');
+            zonaCard.className = 'card mb-3';
+            zonaCard.innerHTML = `
+                <div class="card-header">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h6 class="mb-0">
+                            <i class="material-icons">location_on</i>
+                            ${zonaLabel}
+                        </h6>
+                        <span class="badge bg-primary">${empleadosZona.length} empleados</span>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        ${empleadosZona.map(emp => `
+                            <div class="col-md-6 mb-2">
+                                <div class="form-check">
+                                    <input class="form-check-input empleado-zona-checkbox" type="checkbox" value="${emp.id}" id="empZona${emp.id}" checked>
+                                    <label class="form-check-label" for="empZona${emp.id}">
+                                        <strong>${emp.nombre}</strong><br>
+                                        <small class="text-muted">${emp.area} - ${emp.cedula}</small>
+                                    </label>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+            
+            container.appendChild(zonaCard);
+        }
+    });
+    
+    // Actualizar contador
+    document.getElementById('totalEmpleadosZona').textContent = `${totalEmpleados} empleados cargados`;
+    
+    // Mostrar formulario de pedido
+    document.getElementById('formularioZona').style.display = totalEmpleados > 0 ? 'block' : 'none';
+    
+    // Agregar listeners para cambios en checkboxes
+    document.querySelectorAll('.empleado-zona-checkbox').forEach(cb => {
+        cb.addEventListener('change', actualizarContadorZona);
+    });
+    
+    if (totalEmpleados === 0) {
+        container.innerHTML = `
+            <div class="alert alert-warning text-center">
+                <i class="material-icons fs-1 text-warning">warning</i>
+                <h6 class="mt-2">No se encontraron empleados</h6>
+                <p class="text-muted">Las zonas seleccionadas no tienen empleados asignados.</p>
+            </div>
+        `;
+    }
+}
+
+function asignarEmpleadosAZona(empleados, zona, tipoZonificacion) {
+    // Esta función simula la asignación de empleados a zonas
+    // En un sistema real, esta información vendría de la base de datos
+    const empleadosArray = Array.from(empleados);
+    const resultado = [];
+    
+    // Lógica de asignación simulada basada en el tipo de zonificación
+    empleadosArray.forEach((emp, index) => {
+        const label = emp.querySelector('label');
+        const nombre = label.innerHTML.split('<br>')[0].replace('<strong>', '').replace('</strong>', '');
+        const detalles = label.innerHTML.split('<br>')[1] ? label.innerHTML.split('<br>')[1].replace('<small>', '').replace('</small>', '') : '';
+        const [cedula, area] = detalles.split(' - ');
+        
+        let perteneceAZona = false;
+        
+        switch (tipoZonificacion) {
+            case 'geografica':
+                // Asignación geográfica simulada
+                const hash = (nombre + cedula).length % 4;
+                perteneceAZona = (zona === 'norte' && hash === 0) ||
+                                (zona === 'centro' && hash === 1) ||
+                                (zona === 'sur' && hash === 2) ||
+                                (zona === 'oriente' && hash === 3);
+                break;
+                
+            case 'centros':
+                // Asignación por centros basada en el área
+                perteneceAZona = (zona === 'sede_principal' && (area || '').toLowerCase().includes('admin')) ||
+                                (zona === 'planta_produccion' && (area || '').toLowerCase().includes('produccion')) ||
+                                (zona === 'almacen_central' && (area || '').toLowerCase().includes('almacen')) ||
+                                (zona === 'sucursales' && (area || '').toLowerCase().includes('ventas'));
+                break;
+                
+            case 'rutas':
+                // Asignación por rutas simulada
+                const routeHash = (nombre + cedula).length % 3;
+                perteneceAZona = (zona === 'ruta_a' && routeHash === 0) ||
+                                (zona === 'ruta_b' && routeHash === 1) ||
+                                (zona === 'ruta_c' && routeHash === 2);
+                break;
+                
+            case 'personalizada':
+                // Para zonas personalizadas, asignar algunos empleados aleatoriamente
+                perteneceAZona = Math.random() > 0.7;
+                break;
+        }
+        
+        if (perteneceAZona) {
+            resultado.push({
+                id: emp.querySelector('input').value,
+                nombre: nombre,
+                cedula: cedula || 'N/A',
+                area: area || 'Sin área'
+            });
+        }
+    });
+    
+    return resultado;
+}
+
+function actualizarContadorZona() {
+    const seleccionados = document.querySelectorAll('.empleado-zona-checkbox:checked').length;
+    document.getElementById('totalEmpleadosZona').textContent = `${seleccionados} empleados seleccionados`;
+}
+
+function previsualizarPedidoZona() {
+    const form = document.getElementById('pedidoZonaForm');
+    const formData = new FormData(form);
+    const empleadosSeleccionados = document.querySelectorAll('.empleado-zona-checkbox:checked');
+    
+    if (empleadosSeleccionados.length === 0) {
+        alert('Debe seleccionar al menos un empleado');
+        return;
+    }
+    
+    if (!formData.get('tipo_prenda')) {
+        alert('Debe seleccionar el tipo de prenda');
+        return;
+    }
+    
+    let resumenTexto = `RESUMEN DEL PEDIDO POR ZONA\n\n`;
+    resumenTexto += `Tipo de prenda: ${formData.get('tipo_prenda')}\n`;
+    resumenTexto += `Talla general: ${formData.get('talla_general') || 'Individual'}\n`;
+    resumenTexto += `Cantidad por empleado: ${formData.get('cantidad')}\n`;
+    resumenTexto += `Fecha de entrega: ${formData.get('fecha_entrega')}\n`;
+    resumenTexto += `Prioridad: ${formData.get('prioridad')}\n\n`;
+    
+    // Agrupar empleados por zona
+    const empleadosPorZonaSeleccionados = {};
+    empleadosSeleccionados.forEach(cb => {
+        const empleadoCard = cb.closest('.card');
+        const zonaLabel = empleadoCard.querySelector('h6').textContent.trim();
+        
+        if (!empleadosPorZonaSeleccionados[zonaLabel]) {
+            empleadosPorZonaSeleccionados[zonaLabel] = [];
+        }
+        
+        const label = cb.nextElementSibling;
+        const nombre = label.querySelector('strong').textContent;
+        empleadosPorZonaSeleccionados[zonaLabel].push(nombre);
+    });
+    
+    Object.keys(empleadosPorZonaSeleccionados).forEach(zona => {
+        resumenTexto += `${zona}:\n`;
+        empleadosPorZonaSeleccionados[zona].forEach(emp => {
+            resumenTexto += `  - ${emp}\n`;
+        });
+        resumenTexto += `\n`;
+    });
+    
+    resumenTexto += `TOTALES:\n`;
+    resumenTexto += `Empleados: ${empleadosSeleccionados.length}\n`;
+    resumenTexto += `Prendas: ${empleadosSeleccionados.length * parseInt(formData.get('cantidad'))}\n`;
+    resumenTexto += `Zonas: ${Object.keys(empleadosPorZonaSeleccionados).length}`;
+    
+    alert(resumenTexto);
+}
+
+function procesarPedidoZona() {
+    const form = document.getElementById('pedidoZonaForm');
+    const formData = new FormData(form);
+    const empleadosSeleccionados = document.querySelectorAll('.empleado-zona-checkbox:checked');
+    const tipoZonificacion = document.getElementById('tipoZonificacion').value;
+    
+    if (empleadosSeleccionados.length === 0) {
+        alert('Debe seleccionar al menos un empleado');
+        return;
+    }
+    
+    if (!formData.get('tipo_prenda') || !formData.get('fecha_entrega')) {
+        alert('Debe completar todos los campos obligatorios');
+        return;
+    }
+    
+    // Crear objeto con los datos del pedido por zona
+    const pedidoZonaData = {
+        tipo_zonificacion: tipoZonificacion,
+        zonas_seleccionadas: Array.from(document.querySelectorAll('.zona-checkbox:checked')).map(cb => cb.value),
+        empleados: Array.from(empleadosSeleccionados).map(cb => cb.value),
+        tipo_prenda: formData.get('tipo_prenda'),
+        talla_general: formData.get('talla_general'),
+        cantidad: formData.get('cantidad'),
+        fecha_entrega: formData.get('fecha_entrega'),
+        prioridad: formData.get('prioridad'),
+        observaciones: formData.get('observaciones'),
+        empleados_por_zona: empleadosPorZona
+    };
+    
+    console.log('Datos del pedido por zona:', pedidoZonaData);
+    
+    const totalPrendas = empleadosSeleccionados.length * parseInt(formData.get('cantidad'));
+    const zonas = Array.from(document.querySelectorAll('.zona-checkbox:checked')).length;
+    
+    alert(`¡Pedido por zona procesado exitosamente!\n\nTipo de zonificación: ${tipoZonificacion}\nZonas: ${zonas}\nEmpleados: ${empleadosSeleccionados.length}\nPrenda: ${formData.get('tipo_prenda')}\nTotal prendas: ${totalPrendas}\nPrioridad: ${formData.get('prioridad')}`);
+    
+    // Limpiar formulario
+    bootstrap.Modal.getInstance(document.getElementById('pedidosModal')).hide();
+    form.reset();
+    document.getElementById('tipoZonificacion').value = '';
+    document.querySelectorAll('.zona-checkbox').forEach(cb => cb.checked = false);
+    document.getElementById('btnCargarZona').disabled = true;
+    document.getElementById('empleadosZonaContainer').innerHTML = `
+        <div class="alert alert-secondary text-center">
+            <i class="material-icons fs-1 text-muted">location_off</i>
+            <h6 class="mt-2">Selecciona una zonificación</h6>
+            <p class="text-muted">Elige el tipo de zonificación y las zonas específicas para ver los empleados correspondientes.</p>
+        </div>
+    `;
+    document.getElementById('formularioZona').style.display = 'none';
+    actualizarTipoZona();
+}
+
+// ========================================
+// FUNCIONES DE CONFIGURACIÓN DEL SISTEMA
+// ========================================
+
+// Variables globales para configuración
+let configuracionData = {
+    zonasEconomicas: [],
+    areas: [],
+    cargos: [],
+    centrosTrabajo: [],
+    unidadesNegocio: [],
+    lineasCosto: [],
+    centrosCosto: [],
+    categoriasDoacion: [],
+    elementosDotacion: []
+};
+
+// Inicializar configuración cuando se carga el modal
+document.addEventListener('DOMContentLoaded', function() {
+    cargarConfiguracionInicial();
+    configurarEventosFormularios();
+});
+
+function cargarConfiguracionInicial() {
+    // Cargar datos iniciales (simulados)
+    configuracionData.zonasEconomicas = [
+        {codigo: 'ZE001', nombre: 'Zona Norte', region: 'norte', ciudades: 'Barranquilla, Cartagena', responsable: 'Juan Pérez', estado: 'activa'},
+        {codigo: 'ZE002', nombre: 'Zona Centro', region: 'centro', ciudades: 'Bogotá, Medellín', responsable: 'María García', estado: 'activa'}
+    ];
+    
+    configuracionData.areas = ['Administración', 'Producción', 'Ventas', 'Almacén', 'Mantenimiento'];
+    configuracionData.cargos = [
+        {nombre: 'Gerente', area: 'Administración'},
+        {nombre: 'Analista', area: 'Administración'},
+        {nombre: 'Operario', area: 'Producción'},
+        {nombre: 'Supervisor', area: 'Producción'}
+    ];
+    
+    actualizarTablasConfiguracion();
+}
+
+function configurarEventosFormularios() {
+    // Configurar eventos de formularios
+    const formularios = [
+        'formZonaEconomica', 'formArea', 'formCargo', 'formCentro',
+        'formUnidad', 'formLinea', 'formCentroCosto', 'formCategoria', 'formElemento'
+    ];
+    
+    formularios.forEach(formId => {
+        const form = document.getElementById(formId);
+        if (form) {
+            form.addEventListener('submit', function(e) {
+                e.preventDefault();
+                procesarFormulario(formId);
+            });
+        }
+    });
+}
+
+function procesarFormulario(formId) {
+    const form = document.getElementById(formId);
+    const formData = new FormData(form);
+    
+    switch(formId) {
+        case 'formZonaEconomica':
+            agregarZonaEconomica(formData);
+            break;
+        case 'formArea':
+            agregarArea(formData);
+            break;
+        case 'formCargo':
+            agregarCargo(formData);
+            break;
+        case 'formCentro':
+            agregarCentroTrabajo(formData);
+            break;
+        case 'formUnidad':
+            agregarUnidadNegocio(formData);
+            break;
+        case 'formLinea':
+            agregarLineaCosto(formData);
+            break;
+        case 'formCentroCosto':
+            agregarCentroCosto(formData);
+            break;
+        case 'formCategoria':
+            agregarCategoriaDotacion(formData);
+            break;
+        case 'formElemento':
+            agregarElementoDotacion(formData);
+            break;
+    }
+}
+
+// FUNCIONES PARA ZONAS ECONÓMICAS
+function agregarZonaEconomica(formData) {
+    const zona = {
+        codigo: formData.get('codigo_zona'),
+        nombre: formData.get('nombre_zona'),
+        region: formData.get('region'),
+        ciudades: formData.get('ciudades'),
+        responsable: formData.get('responsable'),
+        estado: formData.get('estado'),
+        observaciones: formData.get('observaciones')
+    };
+    
+    // Validar código único
+    if (configuracionData.zonasEconomicas.find(z => z.codigo === zona.codigo)) {
+        alert('El código de zona ya existe');
+        return;
+    }
+    
+    configuracionData.zonasEconomicas.push(zona);
+    actualizarTablaZonasEconomicas();
+    document.getElementById('formZonaEconomica').reset();
+    
+    // Actualizar selects dependientes
+    actualizarSelectZonas();
+    
+    mostrarNotificacion('Zona económica agregada exitosamente', 'success');
+}
+
+function actualizarTablaZonasEconomicas() {
+    const tbody = document.querySelector('#tablaZonasEconomicas tbody');
+    tbody.innerHTML = '';
+    
+    configuracionData.zonasEconomicas.forEach((zona, index) => {
+        const row = `
+            <tr>
+                <td>${zona.codigo}</td>
+                <td>${zona.nombre}</td>
+                <td><span class="badge bg-info">${zona.region}</span></td>
+                <td><span class="badge bg-${zona.estado === 'activa' ? 'success' : 'warning'}">${zona.estado}</span></td>
+                <td>
+                    <button class="btn btn-sm btn-outline-danger" onclick="eliminarZonaEconomica(${index})" title="Eliminar">
+                        <i class="material-icons">delete</i>
+                    </button>
+                </td>
+            </tr>
+        `;
+        tbody.innerHTML += row;
+    });
+}
+
+function eliminarZonaEconomica(index) {
+    if (confirm('¿Está seguro de eliminar esta zona económica?')) {
+        configuracionData.zonasEconomicas.splice(index, 1);
+        actualizarTablaZonasEconomicas();
+        actualizarSelectZonas();
+        mostrarNotificacion('Zona económica eliminada', 'info');
+    }
+}
+
+// FUNCIONES PARA ÁREAS
+function agregarArea(formData) {
+    const area = formData.get('nombre_area');
+    
+    if (!area || configuracionData.areas.includes(area)) {
+        alert('El área ya existe o es inválida');
+        return;
+    }
+    
+    configuracionData.areas.push(area);
+    actualizarTablaAreas();
+    document.getElementById('formArea').reset();
+    actualizarSelectAreas();
+    
+    mostrarNotificacion('Área agregada exitosamente', 'success');
+}
+
+function actualizarTablaAreas() {
+    const tbody = document.querySelector('#tablaAreas tbody');
+    tbody.innerHTML = '';
+    
+    configuracionData.areas.forEach((area, index) => {
+        const row = `
+            <tr>
+                <td>${area}</td>
+                <td>
+                    <button class="btn btn-sm btn-outline-danger" onclick="eliminarArea(${index})" title="Eliminar">
+                        <i class="material-icons">delete</i>
+                    </button>
+                </td>
+            </tr>
+        `;
+        tbody.innerHTML += row;
+    });
+}
+
+function eliminarArea(index) {
+    if (confirm('¿Está seguro de eliminar esta área?')) {
+        configuracionData.areas.splice(index, 1);
+        actualizarTablaAreas();
+        actualizarSelectAreas();
+        mostrarNotificacion('Área eliminada', 'info');
+    }
+}
+
+// FUNCIONES PARA CARGOS
+function agregarCargo(formData) {
+    const cargo = {
+        nombre: formData.get('nombre_cargo'),
+        area: formData.get('area_cargo')
+    };
+    
+    if (!cargo.nombre || !cargo.area) {
+        alert('Debe completar todos los campos');
+        return;
+    }
+    
+    configuracionData.cargos.push(cargo);
+    actualizarTablaCargos();
+    document.getElementById('formCargo').reset();
+    
+    mostrarNotificacion('Cargo agregado exitosamente', 'success');
+}
+
+function actualizarTablaCargos() {
+    const tbody = document.querySelector('#tablaCargos tbody');
+    tbody.innerHTML = '';
+    
+    configuracionData.cargos.forEach((cargo, index) => {
+        const row = `
+            <tr>
+                <td>${cargo.nombre}</td>
+                <td><span class="badge bg-secondary">${cargo.area}</span></td>
+                <td>
+                    <button class="btn btn-sm btn-outline-danger" onclick="eliminarCargo(${index})" title="Eliminar">
+                        <i class="material-icons">delete</i>
+                    </button>
+                </td>
+            </tr>
+        `;
+        tbody.innerHTML += row;
+    });
+}
+
+function eliminarCargo(index) {
+    if (confirm('¿Está seguro de eliminar este cargo?')) {
+        configuracionData.cargos.splice(index, 1);
+        actualizarTablaCargos();
+        mostrarNotificacion('Cargo eliminado', 'info');
+    }
+}
+
+// FUNCIONES PARA CENTROS DE TRABAJO
+function agregarCentroTrabajo(formData) {
+    const centro = {
+        codigo: formData.get('codigo_centro'),
+        nombre: formData.get('nombre_centro'),
+        tipo: formData.get('tipo_centro'),
+        zona: formData.get('zona_centro'),
+        direccion: formData.get('direccion_centro')
+    };
+    
+    if (!centro.codigo || !centro.nombre || !centro.tipo) {
+        alert('Debe completar los campos obligatorios');
+        return;
+    }
+    
+    configuracionData.centrosTrabajo.push(centro);
+    actualizarTablaCentrosTrabajo();
+    document.getElementById('formCentro').reset();
+    actualizarSelectCentrosTrabajo();
+    
+    mostrarNotificacion('Centro de trabajo agregado exitosamente', 'success');
+}
+
+function actualizarTablaCentrosTrabajo() {
+    const tbody = document.querySelector('#tablaCentros tbody');
+    tbody.innerHTML = '';
+    
+    configuracionData.centrosTrabajo.forEach((centro, index) => {
+        const row = `
+            <tr>
+                <td>${centro.codigo}</td>
+                <td>${centro.nombre}</td>
+                <td><span class="badge bg-primary">${centro.tipo}</span></td>
+                <td>
+                    <button class="btn btn-sm btn-outline-danger" onclick="eliminarCentroTrabajo(${index})" title="Eliminar">
+                        <i class="material-icons">delete</i>
+                    </button>
+                </td>
+            </tr>
+        `;
+        tbody.innerHTML += row;
+    });
+}
+
+function eliminarCentroTrabajo(index) {
+    if (confirm('¿Está seguro de eliminar este centro de trabajo?')) {
+        configuracionData.centrosTrabajo.splice(index, 1);
+        actualizarTablaCentrosTrabajo();
+        actualizarSelectCentrosTrabajo();
+        mostrarNotificacion('Centro de trabajo eliminado', 'info');
+    }
+}
+
+// FUNCIONES PARA UNIDADES DE NEGOCIO
+function agregarUnidadNegocio(formData) {
+    const unidad = {
+        codigo: formData.get('codigo_unidad'),
+        nombre: formData.get('nombre_unidad'),
+        descripcion: formData.get('descripcion_unidad')
+    };
+    
+    configuracionData.unidadesNegocio.push(unidad);
+    actualizarTablaUnidadesNegocio();
+    document.getElementById('formUnidad').reset();
+    actualizarSelectUnidadesNegocio();
+    
+    mostrarNotificacion('Unidad de negocio agregada exitosamente', 'success');
+}
+
+function actualizarTablaUnidadesNegocio() {
+    const tbody = document.querySelector('#tablaUnidades tbody');
+    tbody.innerHTML = '';
+    
+    configuracionData.unidadesNegocio.forEach((unidad, index) => {
+        const row = `
+            <tr>
+                <td>${unidad.codigo}</td>
+                <td>${unidad.nombre}</td>
+                <td>
+                    <button class="btn btn-sm btn-outline-danger" onclick="eliminarUnidadNegocio(${index})" title="Eliminar">
+                        <i class="material-icons">delete</i>
+                    </button>
+                </td>
+            </tr>
+        `;
+        tbody.innerHTML += row;
+    });
+}
+
+function eliminarUnidadNegocio(index) {
+    if (confirm('¿Está seguro de eliminar esta unidad de negocio?')) {
+        configuracionData.unidadesNegocio.splice(index, 1);
+        actualizarTablaUnidadesNegocio();
+        actualizarSelectUnidadesNegocio();
+        mostrarNotificacion('Unidad de negocio eliminada', 'info');
+    }
+}
+
+// FUNCIONES PARA LÍNEAS DE COSTO
+function agregarLineaCosto(formData) {
+    const linea = {
+        codigo: formData.get('codigo_linea'),
+        nombre: formData.get('nombre_linea'),
+        unidad: formData.get('unidad_linea')
+    };
+    
+    configuracionData.lineasCosto.push(linea);
+    actualizarTablaLineasCosto();
+    document.getElementById('formLinea').reset();
+    actualizarSelectLineasCosto();
+    
+    mostrarNotificacion('Línea de costo agregada exitosamente', 'success');
+}
+
+function actualizarTablaLineasCosto() {
+    const tbody = document.querySelector('#tablaLineas tbody');
+    tbody.innerHTML = '';
+    
+    configuracionData.lineasCosto.forEach((linea, index) => {
+        const unidadNombre = configuracionData.unidadesNegocio.find(u => u.codigo === linea.unidad)?.nombre || linea.unidad;
+        const row = `
+            <tr>
+                <td>${linea.codigo}</td>
+                <td>${linea.nombre}</td>
+                <td><span class="badge bg-info">${unidadNombre}</span></td>
+                <td>
+                    <button class="btn btn-sm btn-outline-danger" onclick="eliminarLineaCosto(${index})" title="Eliminar">
+                        <i class="material-icons">delete</i>
+                    </button>
+                </td>
+            </tr>
+        `;
+        tbody.innerHTML += row;
+    });
+}
+
+function eliminarLineaCosto(index) {
+    if (confirm('¿Está seguro de eliminar esta línea de costo?')) {
+        configuracionData.lineasCosto.splice(index, 1);
+        actualizarTablaLineasCosto();
+        actualizarSelectLineasCosto();
+        mostrarNotificacion('Línea de costo eliminada', 'info');
+    }
+}
+
+// FUNCIONES PARA CENTROS DE COSTO
+function agregarCentroCosto(formData) {
+    const centroCosto = {
+        codigo: formData.get('codigo_centro_costo'),
+        nombre: formData.get('nombre_centro_costo'),
+        linea: formData.get('linea_centro_costo'),
+        centroTrabajo: formData.get('centro_trabajo_costo'),
+        presupuesto: formData.get('presupuesto_anual'),
+        responsable: formData.get('responsable_centro_costo')
+    };
+    
+    configuracionData.centrosCosto.push(centroCosto);
+    actualizarTablaCentrosCosto();
+    document.getElementById('formCentroCosto').reset();
+    
+    mostrarNotificacion('Centro de costo agregado exitosamente', 'success');
+}
+
+function actualizarTablaCentrosCosto() {
+    const tbody = document.querySelector('#tablaCentrosCosto tbody');
+    tbody.innerHTML = '';
+    
+    configuracionData.centrosCosto.forEach((centro, index) => {
+        const presupuestoFormatado = new Intl.NumberFormat('es-CO', {
+            style: 'currency',
+            currency: 'COP'
+        }).format(centro.presupuesto || 0);
+        
+        const row = `
+            <tr>
+                <td>${centro.codigo}</td>
+                <td>${centro.nombre}</td>
+                <td>${presupuestoFormatado}</td>
+                <td>
+                    <button class="btn btn-sm btn-outline-danger" onclick="eliminarCentroCosto(${index})" title="Eliminar">
+                        <i class="material-icons">delete</i>
+                    </button>
+                </td>
+            </tr>
+        `;
+        tbody.innerHTML += row;
+    });
+}
+
+function eliminarCentroCosto(index) {
+    if (confirm('¿Está seguro de eliminar este centro de costo?')) {
+        configuracionData.centrosCosto.splice(index, 1);
+        actualizarTablaCentrosCosto();
+        mostrarNotificacion('Centro de costo eliminado', 'info');
+    }
+}
+
+// FUNCIONES PARA CATEGORÍAS DE DOTACIÓN
+function agregarCategoriaDotacion(formData) {
+    const categoria = {
+        nombre: formData.get('nombre_categoria'),
+        descripcion: formData.get('descripcion_categoria')
+    };
+    
+    configuracionData.categoriasDoacion.push(categoria);
+    actualizarTablaCategoriasDotacion();
+    document.getElementById('formCategoria').reset();
+    actualizarSelectCategoriasDotacion();
+    
+    mostrarNotificacion('Categoría de dotación agregada exitosamente', 'success');
+}
+
+function actualizarTablaCategoriasDotacion() {
+    const tbody = document.querySelector('#tablaCategorias tbody');
+    tbody.innerHTML = '';
+    
+    configuracionData.categoriasDoacion.forEach((categoria, index) => {
+        const row = `
+            <tr>
+                <td>${categoria.nombre}</td>
+                <td>
+                    <button class="btn btn-sm btn-outline-danger" onclick="eliminarCategoriaDotacion(${index})" title="Eliminar">
+                        <i class="material-icons">delete</i>
+                    </button>
+                </td>
+            </tr>
+        `;
+        tbody.innerHTML += row;
+    });
+}
+
+function eliminarCategoriaDotacion(index) {
+    if (confirm('¿Está seguro de eliminar esta categoría?')) {
+        configuracionData.categoriasDoacion.splice(index, 1);
+        actualizarTablaCategoriasDotacion();
+        actualizarSelectCategoriasDotacion();
+        mostrarNotificacion('Categoría eliminada', 'info');
+    }
+}
+
+// FUNCIONES PARA ELEMENTOS DE DOTACIÓN
+function agregarElementoDotacion(formData) {
+    const tallas = Array.from(document.querySelectorAll('input[name="tallas[]"]:checked')).map(cb => cb.value);
+    
+    const elemento = {
+        codigo: formData.get('codigo_elemento'),
+        nombre: formData.get('nombre_elemento'),
+        categoria: formData.get('categoria_elemento'),
+        tallas: tallas,
+        costo: formData.get('costo_unitario')
+    };
+    
+    configuracionData.elementosDotacion.push(elemento);
+    actualizarTablaElementosDotacion();
+    document.getElementById('formElemento').reset();
+    
+    mostrarNotificacion('Elemento de dotación agregado exitosamente', 'success');
+}
+
+function actualizarTablaElementosDotacion() {
+    const tbody = document.querySelector('#tablaElementos tbody');
+    tbody.innerHTML = '';
+    
+    configuracionData.elementosDotacion.forEach((elemento, index) => {
+        const categoriaNombre = configuracionData.categoriasDoacion.find(c => c.nombre === elemento.categoria)?.nombre || elemento.categoria;
+        const costoFormatado = new Intl.NumberFormat('es-CO', {
+            style: 'currency',
+            currency: 'COP'
+        }).format(elemento.costo || 0);
+        
+        const row = `
+            <tr>
+                <td>${elemento.codigo}</td>
+                <td>${elemento.nombre}</td>
+                <td><span class="badge bg-secondary">${categoriaNombre}</span></td>
+                <td>${costoFormatado}</td>
+                <td>
+                    <button class="btn btn-sm btn-outline-danger" onclick="eliminarElementoDotacion(${index})" title="Eliminar">
+                        <i class="material-icons">delete</i>
+                    </button>
+                </td>
+            </tr>
+        `;
+        tbody.innerHTML += row;
+    });
+}
+
+function eliminarElementoDotacion(index) {
+    if (confirm('¿Está seguro de eliminar este elemento?')) {
+        configuracionData.elementosDotacion.splice(index, 1);
+        actualizarTablaElementosDotacion();
+        mostrarNotificacion('Elemento eliminado', 'info');
+    }
+}
+
+// FUNCIONES DE ACTUALIZACIÓN DE SELECTS
+function actualizarSelectZonas() {
+    const selects = document.querySelectorAll('select[name="zona_centro"]');
+    selects.forEach(select => {
+        select.innerHTML = '<option value="">Seleccionar zona</option>';
+        configuracionData.zonasEconomicas.forEach(zona => {
+            select.innerHTML += `<option value="${zona.codigo}">${zona.nombre}</option>`;
+        });
+    });
+}
+
+function actualizarSelectAreas() {
+    const selects = document.querySelectorAll('select[name="area_cargo"]');
+    selects.forEach(select => {
+        select.innerHTML = '<option value="">Seleccionar área</option>';
+        configuracionData.areas.forEach(area => {
+            select.innerHTML += `<option value="${area}">${area}</option>`;
+        });
+    });
+}
+
+function actualizarSelectCentrosTrabajo() {
+    const selects = document.querySelectorAll('select[name="centro_trabajo_costo"]');
+    selects.forEach(select => {
+        select.innerHTML = '<option value="">Seleccionar centro</option>';
+        configuracionData.centrosTrabajo.forEach(centro => {
+            select.innerHTML += `<option value="${centro.codigo}">${centro.nombre}</option>`;
+        });
+    });
+}
+
+function actualizarSelectUnidadesNegocio() {
+    const selects = document.querySelectorAll('select[name="unidad_linea"]');
+    selects.forEach(select => {
+        select.innerHTML = '<option value="">Seleccionar unidad</option>';
+        configuracionData.unidadesNegocio.forEach(unidad => {
+            select.innerHTML += `<option value="${unidad.codigo}">${unidad.nombre}</option>`;
+        });
+    });
+}
+
+function actualizarSelectLineasCosto() {
+    const selects = document.querySelectorAll('select[name="linea_centro_costo"]');
+    selects.forEach(select => {
+        select.innerHTML = '<option value="">Seleccionar línea</option>';
+        configuracionData.lineasCosto.forEach(linea => {
+            select.innerHTML += `<option value="${linea.codigo}">${linea.nombre}</option>`;
+        });
+    });
+}
+
+function actualizarSelectCategoriasDotacion() {
+    const selects = document.querySelectorAll('select[name="categoria_elemento"]');
+    selects.forEach(select => {
+        select.innerHTML = '<option value="">Seleccionar categoría</option>';
+        configuracionData.categoriasDoacion.forEach(categoria => {
+            select.innerHTML += `<option value="${categoria.nombre}">${categoria.nombre}</option>`;
+        });
+    });
+}
+
+function actualizarTablasConfiguracion() {
+    actualizarTablaZonasEconomicas();
+    actualizarTablaAreas();
+    actualizarTablaCargos();
+    actualizarTablaCentrosTrabajo();
+    actualizarTablaUnidadesNegocio();
+    actualizarTablaLineasCosto();
+    actualizarTablaCentrosCosto();
+    actualizarTablaCategoriasDotacion();
+    actualizarTablaElementosDotacion();
+    
+    // Actualizar selects
+    actualizarSelectZonas();
+    actualizarSelectAreas();
+    actualizarSelectCentrosTrabajo();
+    actualizarSelectUnidadesNegocio();
+    actualizarSelectLineasCosto();
+    actualizarSelectCategoriasDotacion();
+}
+
+// FUNCIONES GENERALES DE CONFIGURACIÓN
+function exportarConfiguracion() {
+    const configuracion = JSON.stringify(configuracionData, null, 2);
+    const blob = new Blob([configuracion], {type: 'application/json'});
+    const url = URL.createObjectURL(blob);
+    
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `configuracion_dotarap_${new Date().toISOString().split('T')[0]}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    
+    mostrarNotificacion('Configuración exportada exitosamente', 'success');
+}
+
+function guardarConfiguracionCompleta() {
+    // En un sistema real, aquí se enviarían los datos al servidor
+    console.log('Guardando configuración completa:', configuracionData);
+    
+    // Simular guardado exitoso
+    setTimeout(() => {
+        mostrarNotificacion('Configuración guardada exitosamente', 'success');
+        bootstrap.Modal.getInstance(document.getElementById('configuracionModal')).hide();
+    }, 1000);
+}
+
+function mostrarNotificacion(mensaje, tipo = 'info') {
+    // Crear notificación temporal
+    const alert = document.createElement('div');
+    alert.className = `alert alert-${tipo === 'success' ? 'success' : 'info'} alert-dismissible position-fixed`;
+    alert.style.cssText = 'top: 20px; right: 20px; z-index: 9999; min-width: 300px;';
+    alert.innerHTML = `
+        <i class="material-icons">${tipo === 'success' ? 'check_circle' : 'info'}</i>
+        ${mensaje}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+    
+    document.body.appendChild(alert);
+    
+    // Auto-ocultar después de 3 segundos
+    setTimeout(() => {
+        if (alert.parentNode) {
+            alert.parentNode.removeChild(alert);
+        }
+    }, 3000);
+}
+</script>
+
+{% endblock %}

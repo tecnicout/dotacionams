@@ -1,0 +1,387 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2><i class="bi bi-people"></i> Lista de Empleados</h2>
+            <div>
+                <a href="{{ url_for('descargar_plantilla') }}" class="btn btn-info me-2">
+                    <i class="bi bi-download"></i> Descargar Plantilla
+                </a>
+                <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#nuevoEmpleadoModal">
+                    <i class="bi bi-person-plus"></i> Nuevo Empleado
+                </button>
+            </div>
+        </div>
+        
+        {% if empleados %}
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="bi bi-table"></i> Empleados Registrados ({{ empleados|length }})</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-striped table-hover">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>ID</th>
+                                <th>Nombre</th>
+                                <th>Identificación</th>
+                                <th>Centro de Costo</th>
+                                <th>Unidad</th>
+                                <th>Estado</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for empleado in empleados %}
+                            <tr>
+                                <td>{{ empleado.id }}</td>
+                                <td>{{ empleado.nombre }}</td>
+                                <td>{{ empleado.identificacion }}</td>
+                                <td>{{ empleado.centro_costo or '-' }}</td>
+                                <td>{{ empleado.nombre_unidad or '-' }}</td>
+                                <td>
+                                    <span class="badge bg-{{ 'success' if empleado.estado_laboral == 'Activo' else 'secondary' }}">
+                                        {{ empleado.estado_laboral or 'No definido' }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <div class="btn-group btn-group-sm" role="group">
+                                        <button type="button" class="btn btn-outline-info" 
+                                                onclick="verDetalles({{ empleado.id }})"
+                                                title="Ver detalles">
+                                            <i class="bi bi-eye"></i>
+                                        </button>
+                                        <button type="button" class="btn btn-outline-warning"
+                                                onclick="editarEmpleado({{ empleado.id }})"
+                                                title="Editar">
+                                            <i class="bi bi-pencil"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <div class="alert alert-info">
+            <i class="bi bi-info-circle"></i>
+            <strong>No hay empleados registrados.</strong>
+            <p class="mb-0">Puedes agregar un nuevo empleado haciendo clic en el botón "Nuevo Empleado" o cargar empleados masivamente usando la plantilla Excel.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Modal para Nuevo Empleado -->
+<div class="modal fade" id="nuevoEmpleadoModal" tabindex="-1">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="bi bi-person-plus"></i> Agregar Nuevo Empleado
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form action="{{ url_for('empleados') }}" method="post">
+                <div class="modal-body">
+                    <!-- Información Personal -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <h6 class="border-bottom pb-2"><i class="bi bi-person"></i> Información Personal</h6>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="tipo_documento" class="form-label">Tipo Documento *</label>
+                                <select class="form-control" id="tipo_documento" name="tipo_documento" required>
+                                    <option value="">Seleccionar...</option>
+                                    <option value="CC">Cédula de Ciudadanía</option>
+                                    <option value="CE">Cédula de Extranjería</option>
+                                    <option value="TI">Tarjeta de Identidad</option>
+                                    <option value="PA">Pasaporte</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="identificacion" class="form-label">Identificación *</label>
+                                <input type="text" class="form-control" id="identificacion" name="identificacion" required>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="nombres_apellidos" class="form-label">Nombres y Apellidos *</label>
+                                <input type="text" class="form-control" id="nombres_apellidos" name="nombres_apellidos" required>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="genero" class="form-label">Género *</label>
+                                <select class="form-control" id="genero" name="genero" required>
+                                    <option value="">Seleccionar...</option>
+                                    <option value="M">Masculino</option>
+                                    <option value="F">Femenino</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Información Laboral -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <h6 class="border-bottom pb-2"><i class="bi bi-briefcase"></i> Información Laboral</h6>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="estado_laboral" class="form-label">Estado Laboral *</label>
+                                <select class="form-control" id="estado_laboral" name="estado_laboral" required>
+                                    <option value="">Seleccionar...</option>
+                                    <option value="Activo">Activo</option>
+                                    <option value="Inactivo">Inactivo</option>
+                                    <option value="Suspendido">Suspendido</option>
+                                    <option value="Retirado">Retirado</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="codigo_empleado" class="form-label">Código Empleado</label>
+                                <input type="text" class="form-control" id="codigo_empleado" name="codigo_empleado">
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="fecha_ingreso" class="form-label">Fecha de Ingreso</label>
+                                <input type="date" class="form-control" id="fecha_ingreso" name="fecha_ingreso">
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="fecha_enganche" class="form-label">Fecha de Enganche</label>
+                                <input type="date" class="form-control" id="fecha_enganche" name="fecha_enganche">
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="tipo_contrato" class="form-label">Tipo de Contrato</label>
+                                <select class="form-control" id="tipo_contrato" name="tipo_contrato">
+                                    <option value="">Seleccionar...</option>
+                                    <option value="Indefinido">Indefinido</option>
+                                    <option value="Fijo">Fijo</option>
+                                    <option value="Temporal">Temporal</option>
+                                    <option value="Prestación de Servicios">Prestación de Servicios</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="cargo" class="form-label">Cargo</label>
+                                <input type="text" class="form-control" id="cargo" name="cargo">
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="area_trabajo" class="form-label">Área de Trabajo</label>
+                                <input type="text" class="form-control" id="area_trabajo" name="area_trabajo">
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="sueldo" class="form-label">Sueldo</label>
+                                <input type="number" class="form-control" id="sueldo" name="sueldo" step="0.01">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Información Organizacional -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <h6 class="border-bottom pb-2"><i class="bi bi-building"></i> Información Organizacional</h6>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="centro_costo" class="form-label">Centro de Costo</label>
+                                <input type="text" class="form-control" id="centro_costo" name="centro_costo">
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="nombre_unidad" class="form-label">Nombre Unidad</label>
+                                <input type="text" class="form-control" id="nombre_unidad" name="nombre_unidad">
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="zona_economica" class="form-label">Zona Económica</label>
+                                <input type="text" class="form-control" id="zona_economica" name="zona_economica">
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="linea_costo" class="form-label">Línea de Costo</label>
+                                <input type="text" class="form-control" id="linea_costo" name="linea_costo">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Información de Dotación -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <h6 class="border-bottom pb-2"><i class="bi bi-bag"></i> Dotación y Tallas</h6>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="mb-3">
+                                <label for="dotacion_calzado" class="form-label">Dotación Calzado</label>
+                                <select class="form-control" id="dotacion_calzado" name="dotacion_calzado">
+                                    <option value="">Seleccionar...</option>
+                                    <option value="SI">SI</option>
+                                    <option value="NO">NO</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="mb-3">
+                                <label for="dotacion_camisa" class="form-label">Dotación Camisa</label>
+                                <select class="form-control" id="dotacion_camisa" name="dotacion_camisa">
+                                    <option value="">Seleccionar...</option>
+                                    <option value="SI">SI</option>
+                                    <option value="NO">NO</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="mb-3">
+                                <label for="dotacion_gorra" class="form-label">Dotación Gorra</label>
+                                <select class="form-control" id="dotacion_gorra" name="dotacion_gorra">
+                                    <option value="">Seleccionar...</option>
+                                    <option value="SI">SI</option>
+                                    <option value="NO">NO</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="mb-3">
+                                <label for="dotacion_pantalon" class="form-label">Dotación Pantalón</label>
+                                <select class="form-control" id="dotacion_pantalon" name="dotacion_pantalon">
+                                    <option value="">Seleccionar...</option>
+                                    <option value="SI">SI</option>
+                                    <option value="NO">NO</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="mb-3">
+                                <label for="dotacion_proteccion" class="form-label">Dotación Protección</label>
+                                <select class="form-control" id="dotacion_proteccion" name="dotacion_proteccion">
+                                    <option value="">Seleccionar...</option>
+                                    <option value="SI">SI</option>
+                                    <option value="NO">NO</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="mb-3">
+                                <label for="dotacion_buso" class="form-label">Dotación Buso</label>
+                                <select class="form-control" id="dotacion_buso" name="dotacion_buso">
+                                    <option value="">Seleccionar...</option>
+                                    <option value="SI">SI</option>
+                                    <option value="NO">NO</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="mb-3">
+                                <label for="uniforme_dos_piezas" class="form-label">Uniforme Dos Piezas</label>
+                                <select class="form-control" id="uniforme_dos_piezas" name="uniforme_dos_piezas">
+                                    <option value="">Seleccionar...</option>
+                                    <option value="SI">SI</option>
+                                    <option value="NO">NO</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="mb-3">
+                                <label for="genero_dotacion" class="form-label">Género Dotación</label>
+                                <select class="form-control" id="genero_dotacion" name="genero_dotacion">
+                                    <option value="">Seleccionar...</option>
+                                    <option value="M">Masculino</option>
+                                    <option value="F">Femenino</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Tallas -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <h6 class="border-bottom pb-2"><i class="bi bi-rulers"></i> Tallas</h6>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="mb-3">
+                                <label for="talla_calzado" class="form-label">Talla Calzado</label>
+                                <input type="text" class="form-control" id="talla_calzado" name="talla_calzado">
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="mb-3">
+                                <label for="talla_pantalon" class="form-label">Talla Pantalón</label>
+                                <input type="text" class="form-control" id="talla_pantalon" name="talla_pantalon">
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="mb-3">
+                                <label for="talla_camisa" class="form-label">Talla Camisa</label>
+                                <input type="text" class="form-control" id="talla_camisa" name="talla_camisa">
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="mb-3">
+                                <label for="talla_buso" class="form-label">Talla Buso</label>
+                                <input type="text" class="form-control" id="talla_buso" name="talla_buso">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Observaciones -->
+                    <div class="row">
+                        <div class="col-12">
+                            <h6 class="border-bottom pb-2"><i class="bi bi-chat-text"></i> Observaciones</h6>
+                        </div>
+                        <div class="col-12">
+                            <div class="mb-3">
+                                <label for="observaciones_dotacion" class="form-label">Observaciones Dotación</label>
+                                <textarea class="form-control" id="observaciones_dotacion" name="observaciones_dotacion" rows="3"></textarea>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-save"></i> Guardar Empleado
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function verDetalles(empleadoId) {
+    // Implementar vista de detalles
+    alert('Función de detalles para empleado ID: ' + empleadoId);
+}
+
+function editarEmpleado(empleadoId) {
+    // Implementar edición
+    alert('Función de edición para empleado ID: ' + empleadoId);
+}
+</script>
+{% endblock %}
+2025/06/26 4:00:19 p. m.

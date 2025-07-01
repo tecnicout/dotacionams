@@ -1,0 +1,854 @@
+/* Dashboard de Pedidos - Estilos Metálicos Elegantes */
+
+/* Variables CSS Metálicas Actualizadas */
+:root {
+    /* Paleta metálica y maderas elegantes */
+    --gold-light: #FFD700;
+    --gold-medium: #DAA520;
+    --gold-dark: #B8860B;
+    --silver-light: #E5E5E5;
+    --silver-medium: #C0C0C0;
+    --silver-dark: #A9A9A9;
+    --wood-light: #F5DEB3;
+    --wood-medium: #DEB887;
+    --wood-dark: #D2B48C;
+    --bronze-light: #CD7F32;
+    --bronze-medium: #A0522D;
+    --bronze-dark: #8B4513;
+    
+    /* Gradientes metálicos */
+    --gold-gradient: linear-gradient(135deg, #FFD700 0%, #DAA520 50%, #B8860B 100%);
+    --silver-gradient: linear-gradient(135deg, #E5E5E5 0%, #C0C0C0 50%, #A9A9A9 100%);
+    --wood-gradient: linear-gradient(135deg, #F5DEB3 0%, #DEB887 50%, #D2B48C 100%);
+    --bronze-gradient: linear-gradient(135deg, #CD7F32 0%, #A0522D 50%, #8B4513 100%);
+    
+    /* Colores base */
+    --dashboard-bg: #000000;
+    --card-bg: rgba(245, 222, 179, 0.08);
+    --text-primary: #F5DEB3;
+    --text-secondary: #DEB887;
+    --text-dark: #1a1a1a;
+    --shadow: 0 2px 12px rgba(0, 0, 0, 0.4);
+    --shadow-hover: 0 4px 20px rgba(0, 0, 0, 0.5);
+    
+    /* Espaciado compacto */
+    --spacing-xs: 0.25rem;
+    --spacing-sm: 0.5rem;
+    --spacing-md: 0.75rem;
+    --spacing-lg: 1rem;
+}
+
+/* Dashboard Container */
+.dashboard-container {
+    background: var(--dashboard-bg);
+    min-height: 100vh;
+    padding: 10px 0;
+}
+
+/* Tarjetas del Dashboard */
+.dashboard-card {
+    background: var(--card-bg);
+    border-radius: 8px;
+    box-shadow: var(--shadow);
+    border: 1px solid #444444;
+    transition: all 0.3s ease;
+    backdrop-filter: blur(20px);
+    margin-bottom: 15px;
+}
+
+.dashboard-card:hover {
+    box-shadow: var(--shadow-hover);
+    transform: translateY(-2px);
+    border-color: #666666;
+}
+
+/* Encabezados de Sección */
+.section-header {
+    background: var(--gold-gradient);
+    color: #1a1a1a !important;
+    border-radius: 6px 6px 0 0;
+    padding: 8px 15px;
+    margin: -12px -12px 12px -12px;
+    font-weight: 800;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.3);
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.section-header i {
+    margin-right: 6px;
+    font-size: 1em;
+}
+
+/* Métricas Principales */
+.metric-card {
+    text-align: center;
+    padding: 15px 12px;
+    border-radius: 8px;
+    color: #1a1a1a !important;
+    position: relative;
+    overflow: hidden;
+    transition: all 0.3s ease;
+    margin-bottom: 10px;
+}
+
+.metric-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+    transition: left 0.5s ease;
+}
+
+.metric-card:hover::before {
+    left: 100%;
+}
+
+.metric-card:hover {
+    transform: translateY(-2px) scale(1.01);
+    box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+}
+
+.metric-card .metric-number {
+    font-size: 1.8rem;
+    font-weight: 900;
+    margin-bottom: 4px;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.3);
+}
+
+.metric-card .metric-label {
+    font-size: 0.75rem;
+    opacity: 0.95;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    font-weight: 800;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.2);
+}
+
+.metric-card .metric-icon {
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 2.2rem;
+    opacity: 0.3;
+}
+
+/* Colores de Métricas con Paleta Metálica */
+.metric-primary { 
+    background: var(--gold-gradient);
+    box-shadow: 0 4px 15px rgba(255, 215, 0, 0.3);
+}
+.metric-success { 
+    background: var(--wood-gradient);
+    box-shadow: 0 4px 15px rgba(245, 222, 179, 0.3);
+}
+.metric-warning { 
+    background: var(--bronze-gradient);
+    box-shadow: 0 4px 15px rgba(205, 127, 50, 0.3);
+}
+.metric-info { 
+    background: var(--silver-gradient);
+    box-shadow: 0 4px 15px rgba(192, 192, 192, 0.3);
+}
+.metric-warning { background: linear-gradient(135deg, var(--warning-color), #fd7e14); }
+.metric-info { background: linear-gradient(135deg, var(--info-color), #6f42c1); }
+
+/* Tablas de Resumen */
+.summary-table {
+    background: rgba(255, 255, 255, 0.98);
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: var(--shadow);
+    border: 1px solid #555555;
+}
+
+.summary-table thead th {
+    background: var(--gold-gradient);
+    color: #1a1a1a !important;
+    border: none;
+    padding: 10px 8px;
+    font-weight: 800;
+    text-transform: uppercase;
+    font-size: 0.75rem;
+    letter-spacing: 0.8px;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.3);
+}
+
+.summary-table tbody tr {
+    transition: all 0.3s ease;
+}
+
+.summary-table tbody tr:hover {
+    background: rgba(218, 165, 32, 0.15);
+    transform: translateX(2px);
+}
+
+.summary-table td {
+    padding: 8px;
+    vertical-align: middle;
+    border-bottom: 1px solid #555555;
+    font-size: 0.85rem;
+}
+
+/* Badges Personalizados con Paleta Temática */
+.badge-category {
+    background: var(--wood-gradient);
+    color: #1a1a1a !important;
+    padding: 6px 12px;
+    border-radius: 15px;
+    font-weight: 700;
+    text-transform: uppercase;
+    font-size: 0.7rem;
+    letter-spacing: 0.8px;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.2);
+}
+
+.badge-quantity {
+    background: linear-gradient(135deg, var(--primary-gold) 0%, var(--medium-gold) 100%);
+    color: white;
+    padding: 6px 12px;
+    border-radius: 15px;
+    font-weight: bold;
+    font-size: 0.9rem;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.2);
+}
+
+/* Gráficos de Progreso */
+.progress-container {
+    margin: 15px 0;
+}
+
+.progress {
+    height: 25px;
+    border-radius: 15px;
+    background: rgba(0,0,0,0.1);
+    overflow: hidden;
+}
+
+.progress-bar {
+    border-radius: 15px;
+    transition: width 0.8s ease;
+    position: relative;
+}
+
+.progress-bar::after {
+    content: attr(data-percentage);
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-weight: bold;
+    font-size: 0.8rem;
+}
+
+/* Botones de Acción del Dashboard */
+.dashboard-btn {
+    padding: 12px 25px;
+    border-radius: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    transition: all 0.3s ease;
+    border: none;
+    position: relative;
+    overflow: hidden;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.2);
+}
+
+.dashboard-btn::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+    transition: left 0.5s;
+}
+
+.dashboard-btn:hover::before {
+    left: 100%;
+}
+
+.dashboard-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 25px rgba(0,0,0,0.2);
+}
+
+.btn-dashboard-primary {
+    background: linear-gradient(135deg, var(--primary-green) 0%, var(--medium-green) 100%);
+    color: white;
+}
+
+.btn-dashboard-primary:hover {
+    background: linear-gradient(135deg, var(--medium-green) 0%, var(--primary-green) 100%);
+    color: white;
+}
+
+.btn-dashboard-success {
+    background: linear-gradient(135deg, var(--medium-green) 0%, var(--light-green) 100%);
+    color: white;
+}
+
+.btn-dashboard-success:hover {
+    background: linear-gradient(135deg, var(--light-green) 0%, var(--medium-green) 100%);
+    color: white;
+}
+
+.btn-dashboard-warning {
+    background: linear-gradient(135deg, var(--primary-gold) 0%, var(--medium-gold) 100%);
+    color: white;
+}
+
+.btn-dashboard-warning:hover {
+    background: linear-gradient(135deg, var(--medium-gold) 0%, var(--primary-gold) 100%);
+    color: white;
+}
+
+/* Solicitud de Compra */
+.solicitud-header {
+    background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+    color: white;
+    padding: 30px;
+    position: relative;
+}
+
+.solicitud-header::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="grid" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M 10 0 L 0 0 0 10" fill="none" stroke="white" stroke-width="0.5" opacity="0.1"/></pattern></defs><rect width="100" height="100" fill="url(%23grid)"/></svg>');
+    pointer-events: none;
+}
+
+.solicitud-header .row {
+    position: relative;
+    z-index: 1;
+}
+
+/* Logo empresa en solicitud */
+.logo-empresa {
+    background: rgba(255, 255, 255, 0.95);
+    border-radius: 15px;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+    backdrop-filter: blur(10px);
+}
+
+/* Número de solicitud */
+.numero-solicitud {
+    background: rgba(255, 255, 255, 0.2);
+    border: 2px solid rgba(255, 255, 255, 0.3);
+    border-radius: 25px;
+    padding: 12px 25px;
+    font-size: 1.2rem;
+    font-weight: bold;
+    letter-spacing: 1px;
+    backdrop-filter: blur(5px);
+}
+
+/* Información de fecha y hora */
+.info-fecha {
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 10px;
+    backdrop-filter: blur(5px);
+}
+
+/* Tablas de resumen en solicitud */
+.solicitud-table {
+    background: white;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+    margin-bottom: 25px;
+}
+
+.solicitud-table thead {
+    background: linear-gradient(45deg, var(--primary-color), var(--secondary-color));
+}
+
+.solicitud-table thead th {
+    color: white;
+    border: none;
+    padding: 15px 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    font-size: 0.9rem;
+    letter-spacing: 0.5px;
+    text-align: center;
+}
+
+.solicitud-table tbody td {
+    padding: 12px;
+    vertical-align: middle;
+    border-bottom: 1px solid #555555;
+    text-align: center;
+}
+
+.solicitud-table tbody tr:nth-child(even) {
+    background: rgba(102, 126, 234, 0.02);
+}
+
+.solicitud-table tbody tr:hover {
+    background: rgba(102, 126, 234, 0.05);
+    transform: scale(1.005);
+    transition: all 0.2s ease;
+}
+
+/* Totales destacados */
+.total-row {
+    background: linear-gradient(45deg, var(--success-color), #20c997) !important;
+    color: white !important;
+    font-weight: bold !important;
+}
+
+.total-row td {
+    border: none !important;
+    font-size: 1.1rem !important;
+}
+
+/* Sección de firmas */
+.firmas-section {
+    background: #f8f9fa;
+    border-radius: 15px;
+    padding: 30px;
+    margin-top: 40px;
+    border: 2px dashed #dee2e6;
+}
+
+.firma-box {
+    background: white;
+    border: 2px solid #e9ecef;
+    border-radius: 10px;
+    padding: 40px 20px;
+    text-align: center;
+    min-height: 120px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    position: relative;
+}
+
+.firma-box::before {
+    content: '';
+    position: absolute;
+    top: 20px;
+    left: 20px;
+    right: 20px;
+    height: 60px;
+    border: 1px dashed #dee2e6;
+    border-radius: 5px;
+}
+
+.firma-label {
+    font-weight: 600;
+    color: var(--dark-color);
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 2px solid #e9ecef;
+}
+
+/* Botones de acción en solicitud */
+.solicitud-actions {
+    background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+    padding: 25px;
+    text-align: center;
+    border-top: 3px solid var(--primary-color);
+}
+
+.btn-print {
+    background: linear-gradient(45deg, #28a745, #20c997);
+    color: white;
+    border: none;
+    padding: 12px 30px;
+    border-radius: 25px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    box-shadow: 0 4px 15px rgba(40, 167, 69, 0.3);
+    transition: all 0.3s ease;
+}
+
+.btn-print:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(40, 167, 69, 0.4);
+    color: white;
+}
+
+.btn-excel {
+    background: linear-gradient(45deg, #198754, #157347);
+    color: white;
+    border: none;
+    padding: 12px 30px;
+    border-radius: 25px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    box-shadow: 0 4px 15px rgba(25, 135, 84, 0.3);
+    transition: all 0.3s ease;
+}
+
+.btn-excel:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(25, 135, 84, 0.4);
+    color: white;
+}
+
+/* ===========================================
+   EFECTOS Y ANIMACIONES ADICIONALES
+   =========================================== */
+
+/* Animación de carga para botones */
+.btn-loading {
+    position: relative;
+    color: transparent !important;
+}
+
+.btn-loading::after {
+    content: '';
+    position: absolute;
+    width: 16px;
+    height: 16px;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    border: 2px solid transparent;
+    border-top: 2px solid #ffffff;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    0% { transform: translate(-50%, -50%) rotate(0deg); }
+    100% { transform: translate(-50%, -50%) rotate(360deg); }
+}
+
+/* Efectos de hover mejorados para botones de dashboard */
+.dashboard-btn {
+    position: relative;
+    overflow: hidden;
+    z-index: 1;
+}
+
+.dashboard-btn::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+    transition: left 0.5s;
+    z-index: -1;
+}
+
+.dashboard-btn:hover::before {
+    left: 100%;
+}
+
+/* Indicadores de estado mejorados */
+.status-indicator {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    animation: pulse-soft 2s infinite;
+    box-shadow: 0 0 6px currentColor;
+}
+
+.status-success { 
+    background: var(--medium-green);
+    color: var(--medium-green);
+}
+.status-warning { 
+    background: var(--medium-gold);
+    color: var(--medium-gold);
+}
+.status-danger { 
+    background: #dc3545;
+    color: #dc3545;
+}
+.status-info { 
+    background: var(--primary-brown);
+    color: var(--primary-brown);
+}
+
+@keyframes pulse-soft {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.7; transform: scale(1.1); }
+}
+
+/* Mejoras para tablas de datos */
+.data-table {
+    position: relative;
+}
+
+.data-table::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: linear-gradient(45deg, transparent 49%, rgba(102, 126, 234, 0.02) 50%, transparent 51%);
+    pointer-events: none;
+    z-index: 0;
+}
+
+.data-table > * {
+    position: relative;
+    z-index: 1;
+}
+
+/* Efectos de scroll suave */
+html {
+    scroll-behavior: smooth;
+}
+
+/* Tooltips personalizados */
+.custom-tooltip {
+    position: relative;
+    cursor: help;
+}
+
+.custom-tooltip::after {
+    content: attr(data-tooltip);
+    position: absolute;
+    bottom: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--dark-color);
+    color: white;
+    padding: 8px 12px;
+    border-radius: 6px;
+    font-size: 0.8rem;
+    white-space: nowrap;
+    opacity: 0;
+    visibility: hidden;
+    transition: all 0.3s ease;
+    z-index: 1000;
+}
+
+.custom-tooltip::before {
+    content: '';
+    position: absolute;
+    bottom: 100%;
+    left: 50%;
+    transform: translateX(-50%) translateY(100%);
+    border: 5px solid transparent;
+    border-top-color: var(--dark-color);
+    opacity: 0;
+    visibility: hidden;
+    transition: all 0.3s ease;
+    z-index: 1000;
+}
+
+.custom-tooltip:hover::after,
+.custom-tooltip:hover::before {
+    opacity: 1;
+    visibility: visible;
+}
+
+/* Efectos para cards de métricas mejorados */
+.metric-card {
+    background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+    position: relative;
+    overflow: hidden;
+}
+
+.metric-card::after {
+    content: '';
+    position: absolute;
+    top: -50%;
+    right: -50%;
+    width: 100%;
+    height: 100%;
+    background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+    transform: rotate(45deg);
+    transition: all 0.5s ease;
+}
+
+.metric-card:hover::after {
+    top: -20%;
+    right: -20%;
+}
+
+/* Mejoras para la impresión */
+@media print {
+    .no-print, .dashboard-btn, .btn {
+        display: none !important;
+    }
+    
+    .dashboard-container {
+        background: white !important;
+        min-height: auto !important;
+        padding: 0 !important;
+    }
+    
+    .dashboard-card {
+        box-shadow: none !important;
+        border: 1px solid #ccc !important;
+        page-break-inside: avoid;
+    }
+    
+    .metric-card {
+        background: #f8f9fa !important;
+        color: #333 !important;
+        border: 2px solid #667eea !important;
+    }
+    
+    .section-header {
+        background: #667eea !important;
+        color: white !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+}
+
+/* Efectos de transición globales */
+* {
+    transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+
+/* Loading states para formularios */
+.form-loading {
+    position: relative;
+    overflow: hidden;
+}
+
+.form-loading::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(102, 126, 234, 0.1), transparent);
+    animation: loading-sweep 1.5s infinite;
+    z-index: 1;
+}
+
+@keyframes loading-sweep {
+    0% { left: -100%; }
+    100% { left: 100%; }
+}
+
+/* Responsividad para solicitud */
+@media (max-width: 768px) {
+    .solicitud-header {
+        padding: 20px;
+        text-align: center;
+    }
+    
+    .logo-empresa img {
+        width: 80px !important;
+        height: 80px !important;
+    }
+    
+    .numero-solicitud {
+        font-size: 1rem;
+        padding: 8px 15px;
+    }
+    
+    .solicitud-table {
+        font-size: 0.9rem;
+    }
+    
+    .firmas-section {
+        padding: 20px;
+    }
+    
+    .firma-box {
+        margin-bottom: 20px;
+        min-height: 100px;
+    }
+}
+
+/* Animaciones para impresión */
+@media print {
+    .solicitud-container {
+        box-shadow: none;
+        border: none;
+        border-radius: 0;
+    }
+    
+    .solicitud-actions {
+        display: none;
+    }
+    
+    .btn, .dashboard-btn {
+        display: none;
+    }
+    
+    .solicitud-header {
+        background: #667eea !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+}
+
+/* Botones del Dashboard - Compactos y Elegantes */
+.dashboard-card .btn {
+    font-size: 0.7rem;
+    height: 28px;
+    padding: var(--spacing-xs) var(--spacing-sm);
+    border-radius: 6px;
+    min-width: 70px;
+    margin: 2px;
+}
+
+.dashboard-card .btn-sm {
+    font-size: 0.65rem;
+    height: 24px;
+    padding: 0.15rem 0.4rem;
+    min-width: 60px;
+}
+
+/* Contenedores compactos */
+.dashboard-card .card-body {
+    padding: var(--spacing-md);
+}
+
+.row.g-3 {
+    --bs-gutter-x: 0.75rem;
+    --bs-gutter-y: 0.75rem;
+}
+
+/* Títulos compactos */
+.dashboard-card h5 {
+    font-size: 1rem;
+    margin-bottom: var(--spacing-sm);
+}
+
+.dashboard-card h6 {
+    font-size: 0.9rem;
+    margin-bottom: var(--spacing-xs);
+}
+
+/* Alertas compactas */
+.alert {
+    padding: var(--spacing-sm) var(--spacing-md);
+    margin-bottom: var(--spacing-sm);
+    font-size: 0.85rem;
+}
+
+/* Formularios compactos */
+.form-control, .form-select {
+    padding: var(--spacing-xs) var(--spacing-sm);
+    font-size: 0.85rem;
+    height: 32px;
+}
+
+.form-label {
+    font-size: 0.8rem;
+    margin-bottom: var(--spacing-xs);
+    font-weight: 700;
+    color: var(--text-secondary);
+}

@@ -1,0 +1,194 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h2 class="mb-4"><i class="bi bi-graph-up"></i> Estadísticas del Sistema</h2>
+        
+        <!-- Tarjetas de resumen -->
+        <div class="row mb-4">
+            <div class="col-md-3 mb-3">
+                <div class="card bg-primary text-white">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between">
+                            <div>
+                                <h4>{{ estadisticas.total_empleados }}</h4>
+                                <p class="mb-0">Total Empleados</p>
+                            </div>
+                            <div class="align-self-center">
+                                <i class="bi bi-people fs-1"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-3 mb-3">
+                <div class="card bg-success text-white">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between">
+                            <div>
+                                <h4>{{ estadisticas.empleados_con_dotacion }}</h4>
+                                <p class="mb-0">Con Dotación</p>
+                            </div>
+                            <div class="align-self-center">
+                                <i class="bi bi-bag-check fs-1"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-3 mb-3">
+                <div class="card bg-warning text-dark">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between">
+                            <div>
+                                <h4>{{ estadisticas.empleados_sin_dotacion }}</h4>
+                                <p class="mb-0">Sin Dotación</p>
+                            </div>
+                            <div class="align-self-center">
+                                <i class="bi bi-bag-x fs-1"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-3 mb-3">
+                <div class="card bg-info text-white">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between">
+                            <div>
+                                <h4>{{ estadisticas.activos }}</h4>
+                                <p class="mb-0">Empleados Activos</p>
+                            </div>
+                            <div class="align-self-center">
+                                <i class="bi bi-person-check fs-1"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Distribución por género -->
+        <div class="row mb-4">
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h5><i class="bi bi-gender-ambiguous"></i> Distribución por Género</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row text-center">
+                            <div class="col-6">
+                                <h3 class="text-primary">{{ estadisticas.masculinos }}</h3>
+                                <p>Masculino</p>
+                                <div class="progress mb-2">
+                                    <div class="progress-bar bg-primary" 
+                                         style="width: {{ (estadisticas.masculinos / estadisticas.total_empleados * 100) if estadisticas.total_empleados > 0 else 0 }}%">
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <h3 class="text-info">{{ estadisticas.femeninos }}</h3>
+                                <p>Femenino</p>
+                                <div class="progress mb-2">
+                                    <div class="progress-bar bg-info" 
+                                         style="width: {{ (estadisticas.femeninos / estadisticas.total_empleados * 100) if estadisticas.total_empleados > 0 else 0 }}%">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h5><i class="bi bi-activity"></i> Estado Laboral</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row text-center">
+                            <div class="col-6">
+                                <h3 class="text-success">{{ estadisticas.activos }}</h3>
+                                <p>Activos</p>
+                                <div class="progress mb-2">
+                                    <div class="progress-bar bg-success" 
+                                         style="width: {{ (estadisticas.activos / estadisticas.total_empleados * 100) if estadisticas.total_empleados > 0 else 0 }}%">
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <h3 class="text-secondary">{{ estadisticas.inactivos }}</h3>
+                                <p>Inactivos</p>
+                                <div class="progress mb-2">
+                                    <div class="progress-bar bg-secondary" 
+                                         style="width: {{ (estadisticas.inactivos / estadisticas.total_empleados * 100) if estadisticas.total_empleados > 0 else 0 }}%">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Dotaciones más comunes -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header">
+                        <h5><i class="bi bi-bar-chart"></i> Dotaciones de Calzado Más Comunes</h5>
+                    </div>
+                    <div class="card-body">
+                        {% if estadisticas.dotaciones_calzado %}
+                            <div class="table-responsive">
+                                <table class="table table-striped">
+                                    <thead>
+                                        <tr>
+                                            <th>Tipo de Calzado</th>
+                                            <th>Cantidad</th>
+                                            <th>Porcentaje</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for calzado, cantidad in estadisticas.dotaciones_calzado %}
+                                        <tr>
+                                            <td>{{ calzado }}</td>
+                                            <td>
+                                                <span class="badge bg-primary">{{ cantidad }}</span>
+                                            </td>
+                                            <td>
+                                                <div class="progress" style="height: 20px;">
+                                                    <div class="progress-bar" 
+                                                         style="width: {{ (cantidad / estadisticas.total_dotaciones * 100) if estadisticas.total_dotaciones > 0 else 0 }}%">
+                                                        {{ "%.1f"|format((cantidad / estadisticas.total_dotaciones * 100) if estadisticas.total_dotaciones > 0 else 0) }}%
+                                                    </div>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        {% else %}
+                            <p class="text-muted">No hay datos de dotaciones para mostrar.</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Botones de acción -->
+        <div class="d-flex justify-content-between">
+            <a href="{{ url_for('index') }}" class="btn btn-secondary">
+                <i class="bi bi-arrow-left"></i> Volver al Listado
+            </a>
+            <button onclick="window.print()" class="btn btn-outline-primary">
+                <i class="bi bi-printer"></i> Imprimir Estadísticas
+            </button>
+        </div>
+    </div>
+</div>
+{% endblock %}

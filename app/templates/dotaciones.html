@@ -1,0 +1,187 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2><i class="bi bi-box"></i> Lista de Dotaciones</h2>
+            <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#nuevaDotacionModal">
+                <i class="bi bi-plus-circle"></i> Nueva Dotación
+            </button>
+        </div>
+        
+        {% if dotaciones %}
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="bi bi-table"></i> Dotaciones Registradas ({{ dotaciones|length }})</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-striped table-hover">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>ID</th>
+                                <th>Empleado</th>
+                                <th>Calzado</th>
+                                <th>Camisa</th>
+                                <th>Pantalón</th>
+                                <th>Tallas</th>
+                                <th>Género</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for dotacion in dotaciones %}
+                            <tr>
+                                <td>{{ dotacion.id }}</td>
+                                <td>
+                                    {% if dotacion.empleado %}
+                                        {{ dotacion.empleado.nombre }}
+                                    {% else %}
+                                        <span class="text-muted">Sin asignar</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ dotacion.dotacion_calzado or '-' }}</td>
+                                <td>{{ dotacion.dotacion_camisa or '-' }}</td>
+                                <td>{{ dotacion.dotacion_pantalon or '-' }}</td>
+                                <td>
+                                    <small>
+                                        {% if dotacion.talla_calzado %}C: {{ dotacion.talla_calzado }}{% endif %}
+                                        {% if dotacion.talla_camisa %}Ca: {{ dotacion.talla_camisa }}{% endif %}
+                                        {% if dotacion.talla_pantalon %}P: {{ dotacion.talla_pantalon }}{% endif %}
+                                    </small>
+                                </td>
+                                <td>
+                                    <span class="badge bg-{{ 'primary' if dotacion.genero_dotacion == 'M' else 'info' }}">
+                                        {{ 'M' if dotacion.genero_dotacion == 'M' else 'F' if dotacion.genero_dotacion == 'F' else '-' }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <div class="btn-group btn-group-sm" role="group">
+                                        <button type="button" class="btn btn-outline-info" 
+                                                onclick="verDetallesDotacion({{ dotacion.id }})"
+                                                title="Ver detalles">
+                                            <i class="bi bi-eye"></i>
+                                        </button>
+                                        <button type="button" class="btn btn-outline-warning"
+                                                onclick="editarDotacion({{ dotacion.id }})"
+                                                title="Editar">
+                                            <i class="bi bi-pencil"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <div class="alert alert-info">
+            <i class="bi bi-info-circle"></i>
+            <strong>No hay dotaciones registradas.</strong>
+            <p class="mb-0">Puedes agregar una nueva dotación haciendo clic en el botón "Nueva Dotación".</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Modal para Nueva Dotación -->
+<div class="modal fade" id="nuevaDotacionModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="bi bi-plus-circle"></i> Agregar Nueva Dotación
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form action="{{ url_for('dotaciones') }}" method="post">
+                <div class="modal-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="empleado_id" class="form-label">Empleado</label>
+                                <select class="form-select" id="empleado_id" name="empleado_id">
+                                    <option value="">Seleccionar empleado...</option>
+                                    <!-- Se llenarían dinámicamente con los empleados -->
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="genero_dotacion" class="form-label">Género</label>
+                                <select class="form-select" id="genero_dotacion" name="genero_dotacion">
+                                    <option value="">Seleccionar...</option>
+                                    <option value="M">Masculino</option>
+                                    <option value="F">Femenino</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-4">
+                            <div class="mb-3">
+                                <label for="dotacion_calzado" class="form-label">Calzado</label>
+                                <input type="text" class="form-control" id="dotacion_calzado" name="dotacion_calzado">
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="mb-3">
+                                <label for="dotacion_camisa" class="form-label">Camisa</label>
+                                <input type="text" class="form-control" id="dotacion_camisa" name="dotacion_camisa">
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="mb-3">
+                                <label for="dotacion_pantalon" class="form-label">Pantalón</label>
+                                <input type="text" class="form-control" id="dotacion_pantalon" name="dotacion_pantalon">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-4">
+                            <div class="mb-3">
+                                <label for="talla_calzado" class="form-label">Talla Calzado</label>
+                                <input type="text" class="form-control" id="talla_calzado" name="talla_calzado">
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="mb-3">
+                                <label for="talla_camisa" class="form-label">Talla Camisa</label>
+                                <input type="text" class="form-control" id="talla_camisa" name="talla_camisa">
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="mb-3">
+                                <label for="talla_pantalon" class="form-label">Talla Pantalón</label>
+                                <input type="text" class="form-control" id="talla_pantalon" name="talla_pantalon">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-save"></i> Guardar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function verDetallesDotacion(dotacionId) {
+    alert('Función de detalles para dotación ID: ' + dotacionId);
+}
+
+function editarDotacion(dotacionId) {
+    alert('Función de edición para dotación ID: ' + dotacionId);
+}
+</script>
+{% endblock %}

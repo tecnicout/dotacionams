@@ -1,0 +1,129 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2><i class="bi bi-person-circle"></i> Detalles del Empleado</h2>
+            <a href="{{ url_for('index') }}" class="btn btn-secondary">
+                <i class="bi bi-arrow-left"></i> Volver
+            </a>
+        </div>
+        
+        <div class="row">
+            <div class="col-md-6">
+                <div class="card h-100">
+                    <div class="card-header bg-primary text-white">
+                        <h5><i class="bi bi-person-vcard"></i> Información Personal</h5>
+                    </div>
+                    <div class="card-body">
+                        <p><strong>Nombre:</strong> {{ empleado.nombre }}</p>
+                        <p><strong>Tipo Documento:</strong> {{ empleado.tipo_documento or '-' }}</p>
+                        <p><strong>Identificación:</strong> {{ empleado.identificacion }}</p>
+                        <p><strong>Género:</strong> 
+                            <span class="badge bg-{{ 'primary' if empleado.genero == 'M' else 'info' }}">
+                                {{ 'Masculino' if empleado.genero == 'M' else 'Femenino' if empleado.genero == 'F' else '-' }}
+                            </span>
+                        </p>
+                        <p><strong>Email:</strong> {{ empleado.email or '-' }}</p>
+                        <p><strong>Estado Laboral:</strong> 
+                            <span class="badge bg-{{ 'success' if empleado.estado_laboral == 'Activo' else 'secondary' }}">
+                                {{ empleado.estado_laboral or 'No definido' }}
+                            </span>
+                        </p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-6">
+                <div class="card h-100">
+                    <div class="card-header bg-info text-white">
+                        <h5><i class="bi bi-building"></i> Información Laboral</h5>
+                    </div>
+                    <div class="card-body">
+                        <p><strong>Código Empleado:</strong> {{ empleado.codigo_empleado or '-' }}</p>
+                        <p><strong>Centro Costo:</strong> {{ empleado.centro_costo or '-' }}</p>
+                        <p><strong>Código CC:</strong> {{ empleado.codigo_centro_costo or '-' }}</p>
+                        <p><strong>Unidad:</strong> {{ empleado.nombre_unidad or '-' }}</p>
+                        <p><strong>Zona Económica:</strong> {{ empleado.zona_economica or '-' }}</p>
+                        <p><strong>Línea Costo:</strong> {{ empleado.linea_costo or '-' }}</p>
+                        <p><strong>Sueldo:</strong> 
+                            {% if empleado.sueldo %}
+                                ${{ "{:,.2f}".format(empleado.sueldo) }}
+                            {% else %}
+                                -
+                            {% endif %}
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="row mt-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header bg-success text-white">
+                        <h5><i class="bi bi-bag-check"></i> Dotaciones Asignadas</h5>
+                    </div>
+                    <div class="card-body">
+                        {% if empleado.dotaciones %}
+                            {% for dotacion in empleado.dotaciones %}
+                                <div class="row mb-3">
+                                    <div class="col-md-6">
+                                        <div class="border-start border-primary border-3 ps-3 mb-3">
+                                            <h6 class="text-primary mb-1">Calzado</h6>
+                                            <p class="mb-1"><strong>Tipo:</strong> {{ dotacion.dotacion_calzado or '-' }}</p>
+                                            <p class="mb-0"><strong>Talla:</strong> 
+                                                <span class="badge bg-primary">{{ dotacion.talla_calzado or '-' }}</span>
+                                            </p>
+                                        </div>
+                                        <div class="border-start border-info border-3 ps-3 mb-3">
+                                            <h6 class="text-info mb-1">Camisa/Camiseta</h6>
+                                            <p class="mb-1"><strong>Tipo:</strong> {{ dotacion.dotacion_camisa or '-' }}</p>
+                                            <p class="mb-0"><strong>Talla:</strong> 
+                                                <span class="badge bg-info">{{ dotacion.talla_camisa or '-' }}</span>
+                                            </p>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="border-start border-success border-3 ps-3 mb-3">
+                                            <h6 class="text-success mb-1">Pantalón</h6>
+                                            <p class="mb-1"><strong>Tipo:</strong> {{ dotacion.dotacion_pantalon or '-' }}</p>
+                                            <p class="mb-0"><strong>Talla:</strong> 
+                                                <span class="badge bg-success">{{ dotacion.talla_pantalon or '-' }}</span>
+                                            </p>
+                                        </div>
+                                        <div class="border-start border-warning border-3 ps-3 mb-3">
+                                            <h6 class="text-warning mb-1">Accesorios</h6>
+                                            <p class="mb-1"><strong>Gorra:</strong> {{ dotacion.dotacion_gorra or '-' }}</p>
+                                            <p class="mb-1"><strong>Protección:</strong> {{ dotacion.dotacion_proteccion or '-' }}</p>
+                                            <p class="mb-0"><strong>Uniforme 2 Piezas:</strong> {{ dotacion.uniforme_dos_piezas or '-' }}</p>
+                                        </div>
+                                    </div>
+                                </div>
+                                {% if dotacion.genero_dotacion %}
+                                <div class="alert alert-light d-flex align-items-center">
+                                    <i class="bi bi-person-badge me-2"></i>
+                                    <strong>Género de dotación:</strong>
+                                    <span class="badge bg-secondary ms-2">
+                                        {{ 'Masculino' if dotacion.genero_dotacion == 'M' else 'Femenino' }}
+                                    </span>
+                                </div>
+                                {% endif %}
+                            {% endfor %}
+                        {% else %}
+                            <div class="text-center py-4">
+                                <i class="bi bi-bag-x" style="font-size: 3rem; color: #dee2e6;"></i>
+                                <h5 class="text-muted mt-3">No hay dotaciones asignadas</h5>
+                                <p class="text-muted">Este empleado aún no tiene dotaciones registradas</p>
+                                <a href="{{ url_for('nuevo_empleado') }}" class="btn btn-outline-primary">
+                                    <i class="bi bi-plus-circle"></i> Asignar Dotación
+                                </a>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

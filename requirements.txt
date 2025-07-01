@@ -1,0 +1,9 @@
+Flask
+Flask-WTF
+Flask-SQLAlchemy
+Flask-Migrate
+pandas
+openpyxl
+PyMySQL
+python-dotenv
+psutil
